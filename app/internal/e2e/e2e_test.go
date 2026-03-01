@@ -106,7 +106,7 @@ func newTestServer(t *testing.T, dsn string) *httptest.Server {
 	cancelRegistry := executor.NewCancelRegistry()
 	nativeActions := executor.NewActionRegistry()
 	bridge := executor.NewJavaBridgeClient(executorRepo, monFactory, logger)
-	chainRunner := executor.NewChainRunner(bridge, monFactory.ForSchema(defaultSchema), cancelRegistry, nativeActions)
+	chainRunner := executor.NewChainRunner(bridge, monFactory, cancelRegistry, nativeActions)
 
 	// Observability — disabled in tests (no-op recorders).
 	metricsRec := metrics.New(false)
@@ -1363,15 +1363,7 @@ func newTestServerWithActions(t *testing.T, dsn string) (*httptest.Server, *pgxp
 	actions.RegisterAll(nativeActions) // register stateless native actions
 
 	bridge := executor.NewJavaBridgeClient(executorRepo, monFactory, logger)
-	chainRunner := executor.NewChainRunner(bridge, monFactory.ForSchema(defaultSchema), cancelRegistry, nativeActions)
-
-	metricsRec := metrics.New(false)
-	tracingProvider, _ := tracing.Init(ctx, "gohnnect-test", "")
-	chainRunner.SetObservability(metricsRec, tracingProvider)
-	bridge.SetObservability(metricsRec, tracingProvider)
-	t.Cleanup(bridge.Close)
-
-	workflowSvc := service.NewWorkflowService(workflowRepo, scheduleRepo, emitter, false, defaultSchema, logger)
+	chainRunner := executor.NewChainRunner(bridge, monFactory, cancelRegistry, nativeActions)
 	credentialSvc := service.NewCredentialService(credentialRepo, emitter, cryptoPasswd, defaultSchema, logger)
 	parameterSvc := service.NewParameterService(parameterRepo, emitter, cryptoPasswd, defaultSchema, logger)
 	fromtoSvc := service.NewFromToService(fromtoRepo, emitter, defaultSchema, logger)

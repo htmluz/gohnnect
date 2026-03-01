@@ -1,0 +1,15 @@
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+
+String condition = (String) actionConfig.get("condition");
+String trueValue = (String) actionConfig.get("trueValue");
+String falseValue = (String) actionConfig.get("falseValue");
+
+ExpressionParser parser = new SpelExpressionParser();
+Boolean result = parser.parseExpression(condition).getValue(context, Boolean.class);
+
+if (Boolean.TRUE.equals(result)) {
+    output = trueValue;
+} else {
+    output = falseValue;
+}

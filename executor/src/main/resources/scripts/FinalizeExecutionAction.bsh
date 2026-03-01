@@ -1,0 +1,4 @@
+String objectName = (String) actionConfig.get("objectName");
+Object value = context.get(objectName);
+output = value;
+signal = "RETURN:" + toJson(value);

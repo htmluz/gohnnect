@@ -126,6 +126,7 @@ func (r *MonitoringRepo) GetProcess(ctx context.Context, schema, clientPrefix, i
 	}
 	defer rows.Close()
 
+	var lineIDsWithDetails []int64
 	for rows.Next() {
 		var l domain.MonitoringLine
 		if err := rows.Scan(
@@ -134,9 +135,44 @@ func (r *MonitoringRepo) GetProcess(ctx context.Context, schema, clientPrefix, i
 		); err != nil {
 			return nil, fmt.Errorf("monitoring.GetProcess: scan line: %w", err)
 		}
+		if l.HasDetails {
+			lineIDsWithDetails = append(lineIDsWithDetails, l.ID)
+		}
 		p.Lines = append(p.Lines, l)
 	}
-	return p, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("monitoring.GetProcess: rows err: %w", err)
+	}
+
+	if len(lineIDsWithDetails) > 0 {
+		detailsQ := fmt.Sprintf(`
+			SELECT line_id, details FROM %s.monitoring_line_details
+			WHERE line_id = ANY($1)
+		`, schema)
+		detailsRows, err := r.pool.Query(ctx, detailsQ, lineIDsWithDetails)
+		if err != nil {
+			return nil, fmt.Errorf("monitoring.GetProcess: query details: %w", err)
+		}
+		defer detailsRows.Close()
+
+		detailsMap := make(map[int64]map[string]any)
+		for detailsRows.Next() {
+			var lineID int64
+			var details map[string]any
+			if err := detailsRows.Scan(&lineID, &details); err != nil {
+				return nil, fmt.Errorf("monitoring.GetProcess: scan details: %w", err)
+			}
+			detailsMap[lineID] = details
+		}
+
+		for i := range p.Lines {
+			if d, ok := detailsMap[p.Lines[i].ID]; ok {
+				p.Lines[i].Details = d
+			}
+		}
+	}
+
+	return p, nil
 }
 
 // ListProcesses returns monitoring processes for a client, ordered newest first.
@@ -181,4 +217,36 @@ func (r *MonitoringRepo) UpdateTotalBytes(ctx context.Context, schema, id string
 		return fmt.Errorf("monitoring.UpdateTotalBytes: %w", err)
 	}
 	return nil
+}
+
+// ListProcessesByWorkflow returns monitoring processes for a specific workflow, ordered newest first.
+func (r *MonitoringRepo) ListProcessesByWorkflow(ctx context.Context, schema, clientPrefix, workflow string, limit, offset int) ([]domain.MonitoringProcess, error) {
+	integrationIdentifier := fmt.Sprintf("%s/%s", clientPrefix, workflow)
+	q := fmt.Sprintf(`
+		SELECT monitoring_process_id, process_type, integration_identifier, result_status,
+		       start_date_time, end_date_time, is_job, client_prefix, total_bytes
+		FROM %s.monitoring_process
+		WHERE client_prefix = $1 AND integration_identifier = $2
+		ORDER BY start_date_time DESC
+		LIMIT $3 OFFSET $4
+	`, schema)
+
+	rows, err := r.pool.Query(ctx, q, clientPrefix, integrationIdentifier, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("monitoring.ListProcessesByWorkflow: %w", err)
+	}
+	defer rows.Close()
+
+	var result []domain.MonitoringProcess
+	for rows.Next() {
+		var p domain.MonitoringProcess
+		if err := rows.Scan(
+			&p.MonitoringProcessID, &p.ProcessType, &p.IntegrationIdentifier, &p.ResultStatus,
+			&p.StartDateTime, &p.EndDateTime, &p.IsJob, &p.ClientPrefix, &p.TotalBytes,
+		); err != nil {
+			return nil, fmt.Errorf("monitoring.ListProcessesByWorkflow: scan: %w", err)
+		}
+		result = append(result, p)
+	}
+	return result, rows.Err()
 }

@@ -29,11 +29,29 @@ services:
     environment:
       # Override DS_URL to point at the compose postgres service
       DS_URL: postgres://gohnnect:gohnnect@postgres:5432/gohnnect?sslmode=disable
+      GRPC_PORT: 9091
     ports:
       - "8080:8080"
+      - "9091:9091"
     depends_on:
       postgres:
         condition: service_healthy
+
+  executor:
+    image: gohnnect-executor:latest
+    build:
+      context: ../executor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      EXECUTOR_GRPC_PORT: 9090
+      PLATFORM_GRPC_HOST: app
+      PLATFORM_GRPC_PORT: 9091
+      EXECUTOR_ADDRESS: executor:9090
+      EXECUTOR_POOL_NAME: community
+      LOG_LEVEL: INFO
+    depends_on:
+      - app
 
 volumes:
   postgres_data:

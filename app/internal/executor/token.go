@@ -38,6 +38,12 @@ func ResolveTokens(template string, ctx ExecutionContext) string {
 				if sv, ok := m[subkey]; ok {
 					return sv
 				}
+			case map[string][]string:
+				if sv, ok := m[subkey]; ok {
+					if len(sv) > 0 {
+						return sv[0]
+					}
+				}
 			}
 			return match
 		}

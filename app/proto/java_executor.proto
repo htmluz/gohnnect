@@ -14,6 +14,9 @@ service JavaExecutor {
   // ReportMetrics is a client-streaming RPC called by executor pods.
   // Each pod opens a long-lived stream and sends MetricsPush messages every 30 seconds.
   rpc ReportMetrics(stream MetricsPush) returns (MetricsAck);
+
+  // ListActions returns all available Java actions with their metadata.
+  rpc ListActions(ListActionsRequest) returns (ListActionsResponse);
 }
 
 message ExecuteRequest {
@@ -74,4 +77,17 @@ message MetricsPush {
 
 message MetricsAck {
   bool accepted = 1;
+}
+
+message ListActionsRequest {}
+
+message ListActionsResponse {
+  repeated ActionMetadata actions = 1;
+}
+
+message ActionMetadata {
+  string action_type = 1;       // fully-qualified class name
+  string category = 2;          // e.g., "string", "datetime", "flow_control"
+  string description = 3;        // human-readable description
+  string input_schema = 4;      // JSON schema for action input
 }

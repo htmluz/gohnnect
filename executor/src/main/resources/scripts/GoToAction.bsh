@@ -1,0 +1,2 @@
+String nextActionName = (String) actionConfig.get("nextActionName");
+signal = "GOTO:" + nextActionName;

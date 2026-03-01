@@ -317,3 +317,45 @@ func (b *JavaBridgeClient) writeStacktrace(
 	}
 	_ = mon.AddDetails(ctx, lineID, details)
 }
+
+// ListActions retrieves all available actions from a Java executor.
+func (b *JavaBridgeClient) ListActions(ctx context.Context, clientPrefix string) ([]ActionInfo, error) {
+	poolName, err := b.executorRepo.GetPoolForTenant(ctx, b.schema, clientPrefix)
+	if err != nil {
+		poolName = domain.DefaultRoutingKey
+	}
+
+	executors, err := b.executorRepo.ListHealthyByPool(ctx, b.schema, poolName)
+	if err != nil || len(executors) == 0 {
+		return nil, fmt.Errorf("no healthy executors in pool %q", poolName)
+	}
+
+	// Try each executor; return first successful response.
+	var lastErr error
+	for _, exec := range executors {
+		conn, err := b.getOrDial(exec.Address)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		client := pb.NewJavaExecutorClient(conn)
+		resp, err := client.ListActions(ctx, &pb.ListActionsRequest{})
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		result := make([]ActionInfo, 0, len(resp.Actions))
+		for _, a := range resp.Actions {
+			result = append(result, ActionInfo{
+				ActionType:  a.ActionType,
+				Category:    a.Category,
+				Description: a.Description,
+				InputSchema: a.InputSchema,
+				IsNative:    false,
+			})
+		}
+		return result, nil
+	}
+	return nil, lastErr
+}

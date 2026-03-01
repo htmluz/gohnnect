@@ -1,0 +1,13 @@
+Object sleepTimeObj = actionConfig.get("sleepTime");
+long sleepTime = 1000L;
+if (sleepTimeObj instanceof Number) {
+    sleepTime = ((Number) sleepTimeObj).longValue();
+} else if (sleepTimeObj instanceof String) {
+    try {
+        sleepTime = Long.parseLong((String) sleepTimeObj);
+    } catch (Exception e) {}
+}
+
+logger.info("Sleeping for " + sleepTime + " ms");
+Thread.sleep(sleepTime);
+output = "";

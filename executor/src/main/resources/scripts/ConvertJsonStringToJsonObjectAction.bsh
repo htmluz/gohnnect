@@ -1,0 +1,3 @@
+String objectName = (String) actionConfig.get("objectName");
+String jsonString = (String) context.get(objectName);
+output = fromJson(jsonString);

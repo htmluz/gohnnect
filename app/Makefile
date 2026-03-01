@@ -62,6 +62,12 @@ up:
 down:
 	docker compose down
 
+.PHONY: rebuild
+rebuild:
+	docker compose down
+	docker compose build --no-cache
+	docker compose up -d
+
 .PHONY: logs
 logs:
 	docker compose logs -f app

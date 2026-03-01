@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS executor_pool (
 
 -- Seed the default community pool
 INSERT INTO executor_pool (pool_name, pool_dns_name, description)
-VALUES ('community', 'executor-community.gohnnect.svc.cluster.local', 'Default executor pool')
+VALUES ('community', 'executor', 'Default executor pool')
 ON CONFLICT (pool_name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS executor_registry (

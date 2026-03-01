@@ -1,0 +1,23 @@
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+
+String condition = (String) actionConfig.get("condition");
+if (condition == null || condition.trim().length() == 0) {
+    return;
+}
+
+ExpressionParser parser = new SpelExpressionParser();
+Boolean hasError = parser.parseExpression(condition).getValue(context, Boolean.class);
+
+if (Boolean.TRUE.equals(hasError)) {
+    String errorMessage = (String) actionConfig.get("errorMessage");
+    logger.error("An error has occurred. Details: " + errorMessage);
+
+    Boolean stopExecution = (Boolean) actionConfig.get("stopExecution");
+    if (Boolean.TRUE.equals(stopExecution)) {
+        Boolean apiFormat = (Boolean) actionConfig.get("apiFormat");
+        int status = 400; // HttpStatus.SC_BAD_REQUEST
+        // The go side parses VALIDATION_ERROR:status:message
+        signal = "VALIDATION_ERROR:" + status + ":" + errorMessage;
+    }
+}

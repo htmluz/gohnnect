@@ -40,6 +40,7 @@ type Workflow struct {
 	RoutingKey                           string          `json:"routingkey"`
 	Timeout                              int             `json:"timeout"`
 	Multithread                          int             `json:"multithread"`
+	LogLevel                             LogLevel        `json:"loglevel"`
 	LastModifiedBy                       string          `json:"lastmodifiedby"`
 	CreatedAt                            time.Time       `json:"createdat"`
 	LastModified                         time.Time       `json:"lastmodified"`
@@ -58,6 +59,7 @@ type WorkflowStaging struct {
 	RoutingKey          string          `json:"routingkey"`
 	Timeout             int             `json:"timeout"`
 	Multithread         int             `json:"multithread"`
+	LogLevel            LogLevel        `json:"loglevel"`
 	LastModifiedBy      string          `json:"lastmodifiedby"`
 	CreatedAt           time.Time       `json:"createdat"`
 	LastModified        time.Time       `json:"lastmodified"`
@@ -77,6 +79,7 @@ type WorkflowHistoric struct {
 	RoutingKey          string          `json:"routingkey"`
 	Timeout             int             `json:"timeout"`
 	Multithread         int             `json:"multithread"`
+	LogLevel            LogLevel        `json:"loglevel"`
 	LastModifiedBy      string          `json:"lastmodifiedby"`
 	CreatedAt           time.Time       `json:"createdat"`
 	LastModified        time.Time       `json:"lastmodified"`
@@ -94,6 +97,7 @@ type WorkflowDefinition struct {
 	RoutingKey          string          `json:"routingkey"`
 	Timeout             int             `json:"timeout"`
 	Multithread         int             `json:"multithread"`
+	LogLevel            LogLevel        `json:"loglevel"`
 	LastModifiedBy      string          `json:"lastmodifiedby"`
 	CreatedAt           time.Time       `json:"createdat"`
 	LastModified        time.Time       `json:"lastmodified"`
@@ -325,16 +329,17 @@ type MonitoringProcess struct {
 
 // MonitoringLine is a single log line within an execution.
 type MonitoringLine struct {
-	ID                  int64     `json:"id"`
-	Timestamp           time.Time `json:"timestamp"`
-	Level               LogLevel  `json:"level"`
-	Message             string    `json:"msg"` // max 8000 bytes
-	HasDetails          bool      `json:"hasDetails"`
-	IDToReintegrate     string    `json:"idToReintegrate,omitempty"`
-	ClientPrefix        string    `json:"clientPrefix"`
-	MonitoringProcessID string    `json:"monitoringProcessId"`
-	ActionName          string    `json:"actionName,omitempty"`
-	ActionType          string    `json:"actionType,omitempty"`
+	ID                  int64          `json:"id"`
+	Timestamp           time.Time      `json:"timestamp"`
+	Level               LogLevel       `json:"level"`
+	Message             string         `json:"msg"` // max 8000 bytes
+	HasDetails          bool           `json:"hasDetails"`
+	Details             map[string]any `json:"details,omitempty"`
+	IDToReintegrate     string         `json:"idToReintegrate,omitempty"`
+	ClientPrefix        string         `json:"clientPrefix"`
+	MonitoringProcessID string         `json:"monitoringProcessId"`
+	ActionName          string         `json:"actionName,omitempty"`
+	ActionType          string         `json:"actionType,omitempty"`
 }
 
 // MonitoringLineDetails stores the large details blob separately.

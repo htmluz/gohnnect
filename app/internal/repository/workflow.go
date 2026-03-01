@@ -45,14 +45,14 @@ func (r *WorkflowRepo) Create(ctx context.Context, schema string, w *domain.Work
 		INSERT INTO %s.workflow_staging
 			(workflow_name, client_prefix, integration_type, starter_action,
 			 url_reintegrate, active, workflow_description, routing_key,
-			 timeout, multithread, last_modified_by, created_at, last_modified)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+			 timeout, multithread, log_level, last_modified_by, created_at, last_modified)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
 	`, schema)
 
 	_, err = tx.Exec(ctx, stagingSQL,
 		w.WorkflowName, w.ClientPrefix, w.IntegrationType, w.StarterAction,
 		w.URLReintegrate, w.Active, w.WorkflowDescription, w.RoutingKey,
-		w.Timeout, w.Multithread, w.LastModifiedBy, w.CreatedAt, w.LastModified,
+		w.Timeout, w.Multithread, w.LogLevel, w.LastModifiedBy, w.CreatedAt, w.LastModified,
 	)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -66,16 +66,16 @@ func (r *WorkflowRepo) Create(ctx context.Context, schema string, w *domain.Work
 		INSERT INTO %s.workflow
 			(workflow_name, client_prefix, integration_type, starter_action,
 			 url_reintegrate, active, workflow_description, routing_key,
-			 timeout, multithread, last_modified_by, created_at, last_modified,
+			 timeout, multithread, log_level, last_modified_by, created_at, last_modified,
 			 max_failures_before_deactivation, emails_to_notify_after_failure,
 			 pending_notification_about_deactivation, pending_job_scheduling_removal, consecutive_failure_count)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,0,'',false,false,0)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,0,'',false,false,0)
 	`, schema)
 
 	_, err = tx.Exec(ctx, mainSQL,
 		w.WorkflowName, w.ClientPrefix, w.IntegrationType, w.StarterAction,
 		w.URLReintegrate, w.Active, w.WorkflowDescription, w.RoutingKey,
-		w.Timeout, w.Multithread, w.LastModifiedBy, w.CreatedAt, w.LastModified,
+		w.Timeout, w.Multithread, w.LogLevel, w.LastModifiedBy, w.CreatedAt, w.LastModified,
 	)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -97,14 +97,14 @@ func (r *WorkflowRepo) SaveStaging(ctx context.Context, schema string, w *domain
 		UPDATE %s.workflow_staging
 		SET integration_type = $1, starter_action = $2, url_reintegrate = $3,
 		    active = $4, workflow_description = $5, routing_key = $6,
-		    timeout = $7, multithread = $8, last_modified_by = $9, last_modified = $10
-		WHERE workflow_name = $11 AND client_prefix = $12
+		    timeout = $7, multithread = $8, log_level = $9, last_modified_by = $10, last_modified = $11
+		WHERE workflow_name = $12 AND client_prefix = $13
 	`, schema)
 
 	ct, err := r.pool.Exec(ctx, q,
 		w.IntegrationType, w.StarterAction, w.URLReintegrate,
 		w.Active, w.WorkflowDescription, w.RoutingKey,
-		w.Timeout, w.Multithread, w.LastModifiedBy, w.LastModified,
+		w.Timeout, w.Multithread, w.LogLevel, w.LastModifiedBy, w.LastModified,
 		w.WorkflowName, w.ClientPrefix,
 	)
 	if err != nil {
@@ -121,7 +121,7 @@ func (r *WorkflowRepo) GetStaging(ctx context.Context, schema, clientPrefix, wor
 	q := fmt.Sprintf(`
 		SELECT workflow_name, client_prefix, integration_type, starter_action,
 		       url_reintegrate, active, workflow_description, routing_key,
-		       timeout, multithread, last_modified_by, created_at, last_modified
+		       timeout, multithread, log_level, last_modified_by, created_at, last_modified
 		FROM %s.workflow_staging
 		WHERE workflow_name = $1 AND client_prefix = $2
 	`, schema)
@@ -130,7 +130,7 @@ func (r *WorkflowRepo) GetStaging(ctx context.Context, schema, clientPrefix, wor
 	err := r.pool.QueryRow(ctx, q, workflowName, clientPrefix).Scan(
 		&w.WorkflowName, &w.ClientPrefix, &w.IntegrationType, &w.StarterAction,
 		&w.URLReintegrate, &w.Active, &w.WorkflowDescription, &w.RoutingKey,
-		&w.Timeout, &w.Multithread, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
+		&w.Timeout, &w.Multithread, &w.LogLevel, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -146,7 +146,7 @@ func (r *WorkflowRepo) GetByName(ctx context.Context, schema, clientPrefix, work
 	q := fmt.Sprintf(`
 		SELECT workflow_name, client_prefix, integration_type, starter_action,
 		       url_reintegrate, active, workflow_description, routing_key,
-		       timeout, multithread, last_modified_by, created_at, last_modified,
+		       timeout, multithread, log_level, last_modified_by, created_at, last_modified,
 		       max_failures_before_deactivation, emails_to_notify_after_failure,
 		       pending_notification_about_deactivation, pending_job_scheduling_removal,
 		       consecutive_failure_count
@@ -158,7 +158,7 @@ func (r *WorkflowRepo) GetByName(ctx context.Context, schema, clientPrefix, work
 	err := r.pool.QueryRow(ctx, q, workflowName, clientPrefix).Scan(
 		&w.WorkflowName, &w.ClientPrefix, &w.IntegrationType, &w.StarterAction,
 		&w.URLReintegrate, &w.Active, &w.WorkflowDescription, &w.RoutingKey,
-		&w.Timeout, &w.Multithread, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
+		&w.Timeout, &w.Multithread, &w.LogLevel, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
 		&w.MaxFailuresBeforeDeactivation, &w.EmailsToNotifyAfterFailure,
 		&w.PendingNotificationAboutDeactivation, &w.PendingJobSchedulingRemoval,
 		&w.ConsecutiveFailureCount,
@@ -177,7 +177,7 @@ func (r *WorkflowRepo) ListByClient(ctx context.Context, schema, clientPrefix st
 	q := fmt.Sprintf(`
 		SELECT workflow_name, client_prefix, integration_type, starter_action,
 		       url_reintegrate, active, workflow_description, routing_key,
-		       timeout, multithread, last_modified_by, created_at, last_modified,
+		       timeout, multithread, log_level, last_modified_by, created_at, last_modified,
 		       max_failures_before_deactivation, emails_to_notify_after_failure,
 		       pending_notification_about_deactivation, pending_job_scheduling_removal,
 		       consecutive_failure_count
@@ -198,7 +198,7 @@ func (r *WorkflowRepo) ListByClient(ctx context.Context, schema, clientPrefix st
 		if err := rows.Scan(
 			&w.WorkflowName, &w.ClientPrefix, &w.IntegrationType, &w.StarterAction,
 			&w.URLReintegrate, &w.Active, &w.WorkflowDescription, &w.RoutingKey,
-			&w.Timeout, &w.Multithread, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
+			&w.Timeout, &w.Multithread, &w.LogLevel, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
 			&w.MaxFailuresBeforeDeactivation, &w.EmailsToNotifyAfterFailure,
 			&w.PendingNotificationAboutDeactivation, &w.PendingJobSchedulingRemoval,
 			&w.ConsecutiveFailureCount,
@@ -215,7 +215,7 @@ func (r *WorkflowRepo) ListStagingByClient(ctx context.Context, schema, clientPr
 	q := fmt.Sprintf(`
 		SELECT workflow_name, client_prefix, integration_type, starter_action,
 		       url_reintegrate, active, workflow_description, routing_key,
-		       timeout, multithread, last_modified_by, created_at, last_modified
+		       timeout, multithread, log_level, last_modified_by, created_at, last_modified
 		FROM %s.workflow_staging
 		WHERE client_prefix = $1
 		ORDER BY workflow_name
@@ -233,7 +233,7 @@ func (r *WorkflowRepo) ListStagingByClient(ctx context.Context, schema, clientPr
 		if err := rows.Scan(
 			&w.WorkflowName, &w.ClientPrefix, &w.IntegrationType, &w.StarterAction,
 			&w.URLReintegrate, &w.Active, &w.WorkflowDescription, &w.RoutingKey,
-			&w.Timeout, &w.Multithread, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
+			&w.Timeout, &w.Multithread, &w.LogLevel, &w.LastModifiedBy, &w.CreatedAt, &w.LastModified,
 		); err != nil {
 			return nil, fmt.Errorf("workflow.ListStagingByClient: scan: %w", err)
 		}
@@ -279,14 +279,14 @@ func (r *WorkflowRepo) ApplyToMain(ctx context.Context, schema, clientPrefix, wo
 		UPDATE %s.workflow
 		SET integration_type = $1, starter_action = $2, url_reintegrate = $3,
 		    active = $4, workflow_description = $5, routing_key = $6,
-		    timeout = $7, multithread = $8, last_modified_by = $9, last_modified = $10
-		WHERE workflow_name = $11 AND client_prefix = $12
+		    timeout = $7, multithread = $8, log_level = $9, last_modified_by = $10, last_modified = $11
+		WHERE workflow_name = $12 AND client_prefix = $13
 	`, schema)
 
 	_, err = r.pool.Exec(ctx, q,
 		staging.IntegrationType, staging.StarterAction, staging.URLReintegrate,
 		staging.Active, staging.WorkflowDescription, staging.RoutingKey,
-		staging.Timeout, staging.Multithread, staging.LastModifiedBy, now,
+		staging.Timeout, staging.Multithread, staging.LogLevel, staging.LastModifiedBy, now,
 		workflowName, clientPrefix,
 	)
 	if err != nil {
@@ -307,14 +307,14 @@ func (r *WorkflowRepo) RollbackStaging(ctx context.Context, schema, clientPrefix
 		UPDATE %s.workflow_staging
 		SET integration_type = $1, starter_action = $2, url_reintegrate = $3,
 		    active = $4, workflow_description = $5, routing_key = $6,
-		    timeout = $7, multithread = $8, last_modified = $9
-		WHERE workflow_name = $10 AND client_prefix = $11
+		    timeout = $7, multithread = $8, log_level = $9, last_modified = $10
+		WHERE workflow_name = $11 AND client_prefix = $12
 	`, schema)
 
 	_, err = r.pool.Exec(ctx, q,
 		def.IntegrationType, def.StarterAction, def.URLReintegrate,
 		def.Active, def.WorkflowDescription, def.RoutingKey,
-		def.Timeout, def.Multithread, now,
+		def.Timeout, def.Multithread, def.LogLevel, now,
 		def.WorkflowName, clientPrefix,
 	)
 	if err != nil {
@@ -459,5 +459,6 @@ func workflowToDefinition(w *domain.Workflow) *domain.WorkflowDefinition {
 		RoutingKey:          w.RoutingKey,
 		Timeout:             w.Timeout,
 		Multithread:         w.Multithread,
+		LogLevel:            w.LogLevel,
 	}
 }

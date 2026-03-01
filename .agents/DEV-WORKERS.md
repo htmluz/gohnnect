@@ -205,6 +205,49 @@ The executor calls this interface directly. No HTTP round-trips.
 
 UI query endpoints are exposed under `/{clientPrefix}/monitoring/*` and `/{clientPrefix}/monitoringprocess/*` and served by `handler/monitoring.go`.
 
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/{clientPrefix}/monitoring` | List all monitoring processes (paginated) |
+| GET | `/{clientPrefix}/monitoring/by-workflow/{workflow}` | List monitoring processes for a specific workflow |
+| GET | `/{clientPrefix}/monitoring/{id}` | Get a specific monitoring process with its lines |
+
+Query params for list endpoints: `limit` (default 50), `offset` (default 0)
+
+### Executor Management Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/common/executor/native-actions` | List native Go action type strings |
+| GET | `/common/executor/all-actions` | List all actions (Go + Java) with metadata |
+| GET | `/common/executor/pools` | List all executor pools |
+| GET | `/common/executor/pool/{clientPrefix}` | Get pool assigned to a tenant |
+| PUT | `/common/executor/pool/{clientPrefix}` | Assign a tenant to a pool |
+| GET | `/common/executor/registry` | List registered executors |
+| POST | `/common/executor/register` | Register an executor |
+| GET | `/common/executor/native-actions` | List available native Go actions |
+
+Query param for `/common/executor/all-actions`: `clientPrefix` (default "public")
+
+Response format for `/common/executor/all-actions`:
+```json
+[
+  {
+    "actionType": "br.com.senior.plutaoapp.workflow.actions.CreateStringValueAction",
+    "category": "string",
+    "description": "Creates a string value and stores it in context",
+    "inputSchema": "{}",
+    "isNative": false
+  },
+  {
+    "actionType": "br.com.senior.plutaoapp.workflow.actions.CreateEmptyListAction",
+    "category": "collection", 
+    "description": "Creates an empty list in context",
+    "inputSchema": "{}",
+    "isNative": true
+  }
+]
+```
+
 ---
 
 ## Dashboard (Built-in)

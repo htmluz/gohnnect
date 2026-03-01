@@ -59,6 +59,25 @@ func (h *monitoringHandler) Get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, p)
 }
 
+// ListByWorkflow handles GET /{clientPrefix}/monitoring/by-workflow/{workflow}
+// Query params: limit (default 50), offset (default 0)
+func (h *monitoringHandler) ListByWorkflow(w http.ResponseWriter, r *http.Request) {
+	clientPrefix := r.PathValue("clientPrefix")
+	workflow := r.PathValue("workflow")
+	limit := queryInt(r, "limit", 50)
+	offset := queryInt(r, "offset", 0)
+
+	processes, err := h.repo.ListProcessesByWorkflow(r.Context(), h.schema(clientPrefix), clientPrefix, workflow, limit, offset)
+	if err != nil {
+		mapRepoErr(w, err)
+		return
+	}
+	if processes == nil {
+		processes = []domain.MonitoringProcess{}
+	}
+	writeJSON(w, http.StatusOK, processes)
+}
+
 // queryInt reads an integer query parameter, returning def if absent or invalid.
 func queryInt(r *http.Request, key string, def int) int {
 	v := r.URL.Query().Get(key)

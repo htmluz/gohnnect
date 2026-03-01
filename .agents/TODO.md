@@ -41,6 +41,22 @@ Native Go actions (`ParameterAction`, `ParameterCollectionAction`) run successfu
 
 **Remaining blocker for full E2E:** A Java executor service must be registered in `executor_registry` (pool `community`) for workflows containing Java bridge actions to complete.
 
+## Next Steps
+
+- [x] **Fix LogLevel Configuration:** Fixed. The hardcoded `effectiveLevel = domain.LogLevelDebug` override in `chain.go:executeAction` was removed. The `LogFlags` / `ResolveEffectiveLevel` / `ShouldLog` pipeline now works correctly end-to-end.
+- [x] **Replace parameter-based log level with `log_level` column:** Migration `014_add_workflow_log_level` applied. `LogLevel` field added to all domain structs. All repository SQL updated. `resolveLogFlags` / `paramRepo` removed from handler and dispatcher.
+- [x] **Fix monitoring schema bug:** `ChainRunner.monitor` replaced with `monFactory *monitoring.Factory`. `ForClientPrefix()` added to factory. All monitoring writes now derive schema from `clientPrefix` at execution time.
+- [x] **Native Go action smoke tests (tests 1–8):** All 8 test workflows created and verified. 91 native Go actions across 11 categories all produce 3 DEBUG monitoring lines per action.
+
+### Deferred (require external dependencies)
+
+- `ParameterAction` / `ParameterCollectionAction` — require entries in `parameters` table
+- `GetNextValueFromSequenceAction` — requires sequence table setup
+- `FromToAction` family — require `from_to` table
+- HTTP actions (`WebServiceRestAction` etc.) — require credential/integration config
+- Database actions — require DB connector config
+- Java bridge actions — require a Java executor registered in `executor_registry` (pool `community`)
+
 ---
 
 ## Open Non-Blocking Items

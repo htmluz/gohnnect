@@ -25,7 +25,6 @@ import (
 // Execution handles REST-triggered workflow execution.
 type Execution struct {
 	workflowRepo  *repository.WorkflowRepo
-	paramRepo     *repository.ParameterRepo
 	runner        *executor.ChainRunner
 	monFactory    *monitoring.Factory
 	dashFactory   *dashboard.Factory
@@ -39,7 +38,6 @@ type Execution struct {
 // NewExecution creates an Execution handler.
 func NewExecution(
 	workflowRepo *repository.WorkflowRepo,
-	paramRepo *repository.ParameterRepo,
 	runner *executor.ChainRunner,
 	monFactory *monitoring.Factory,
 	dashFactory *dashboard.Factory,
@@ -49,7 +47,6 @@ func NewExecution(
 ) *Execution {
 	return &Execution{
 		workflowRepo:  workflowRepo,
-		paramRepo:     paramRepo,
 		runner:        runner,
 		monFactory:    monFactory,
 		dashFactory:   dashFactory,
@@ -172,7 +169,6 @@ func (h *Execution) Execute(w http.ResponseWriter, r *http.Request) {
 		Workflow:    wf,
 		ProcessID:   processID,
 		ProcessType: processType,
-		LogFlags:    h.resolveLogFlags(r.Context(), schema, clientPrefix, processType, workflowName),
 	}
 
 	result, runErr := h.runner.RunChain(runCtx, execCtx, first, opts)
@@ -260,19 +256,4 @@ func (h *Execution) schemaFor(clientPrefix string) string {
 		return h.defaultSchema
 	}
 	return db.SchemaFromClientPrefix(clientPrefix)
-}
-
-// resolveLogFlags looks up the per-workflow log-suppression flags from the parameters table.
-// Any lookup failure is silently ignored — the zero value (log everything) is safe.
-func (h *Execution) resolveLogFlags(ctx context.Context, schema, clientPrefix, processType, integrationID string) executor.WorkflowLogFlags {
-	ignoreLog, ignoreInfo, ignoreDebug, err := h.paramRepo.GetLogFlags(ctx, schema, clientPrefix, processType, integrationID)
-	if err != nil {
-		h.logger.Warn("execution: failed to resolve log flags", "error", err)
-		return executor.WorkflowLogFlags{}
-	}
-	return executor.WorkflowLogFlags{
-		IgnoreLog:   ignoreLog,
-		IgnoreInfo:  ignoreInfo,
-		IgnoreDebug: ignoreDebug,
-	}
 }

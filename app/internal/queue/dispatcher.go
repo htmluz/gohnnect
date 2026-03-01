@@ -29,7 +29,6 @@ import (
 type Dispatcher struct {
 	queueRepo    *repository.QueueRepo
 	workflowRepo *repository.WorkflowRepo
-	paramRepo    *repository.ParameterRepo
 	runner       *executor.ChainRunner
 	monFactory   *monitoring.Factory
 	dashFactory  *dashboard.Factory
@@ -47,7 +46,6 @@ type Dispatcher struct {
 func NewDispatcher(
 	queueRepo *repository.QueueRepo,
 	workflowRepo *repository.WorkflowRepo,
-	paramRepo *repository.ParameterRepo,
 	runner *executor.ChainRunner,
 	monFactory *monitoring.Factory,
 	dashFactory *dashboard.Factory,
@@ -59,7 +57,6 @@ func NewDispatcher(
 	return &Dispatcher{
 		queueRepo:     queueRepo,
 		workflowRepo:  workflowRepo,
-		paramRepo:     paramRepo,
 		runner:        runner,
 		monFactory:    monFactory,
 		dashFactory:   dashFactory,
@@ -203,7 +200,6 @@ func (d *Dispatcher) process(ctx context.Context, item domain.ExecutionQueueItem
 		Workflow:    wf,
 		ProcessID:   processID,
 		ProcessType: processType,
-		LogFlags:    d.resolveLogFlags(ctx, schema, item.ClientPrefix, processType, item.WorkflowName),
 	}
 
 	_, runErr := d.runner.RunChain(runCtx, execCtx, first, opts)
@@ -253,21 +249,6 @@ func (d *Dispatcher) postReintegrate(url, clientPrefix, workflowName string) {
 		return
 	}
 	_ = resp.Body.Close()
-}
-
-// resolveLogFlags looks up the per-workflow log-suppression flags from the parameters table.
-// Lookup failures are silently swallowed — the zero value (log everything) is safe.
-func (d *Dispatcher) resolveLogFlags(ctx context.Context, schema, clientPrefix, processType, integrationID string) executor.WorkflowLogFlags {
-	ignoreLog, ignoreInfo, ignoreDebug, err := d.paramRepo.GetLogFlags(ctx, schema, clientPrefix, processType, integrationID)
-	if err != nil {
-		d.logger.Warn("dispatcher: failed to resolve log flags", "error", err)
-		return executor.WorkflowLogFlags{}
-	}
-	return executor.WorkflowLogFlags{
-		IgnoreLog:   ignoreLog,
-		IgnoreInfo:  ignoreInfo,
-		IgnoreDebug: ignoreDebug,
-	}
 }
 
 // resolveSchema returns the DB schema for a given clientPrefix.

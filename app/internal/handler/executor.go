@@ -6,6 +6,8 @@ import (
 	"gohnnect.internal/gohnnect/internal/domain"
 	"gohnnect.internal/gohnnect/internal/executor"
 	"gohnnect.internal/gohnnect/internal/repository"
+
+	"log/slog"
 )
 
 // executorHandler handles executor management endpoints.
@@ -14,6 +16,8 @@ type executorHandler struct {
 	repo    *repository.ExecutorRepo
 	schema  string // public schema name (always "public" or configurable)
 	actions *executor.ActionRegistry
+	bridge  executor.JavaBridge
+	logger  *slog.Logger
 }
 
 // NewExecutor creates an executorHandler.
@@ -27,6 +31,12 @@ func NewExecutor(repo *repository.ExecutorRepo, schema string) *executorHandler 
 // SetActionRegistry attaches the native action registry so it can be listed via HTTP.
 func (h *executorHandler) SetActionRegistry(r *executor.ActionRegistry) {
 	h.actions = r
+}
+
+// SetBridge attaches the Java bridge so actions can be queried.
+func (h *executorHandler) SetBridge(b executor.JavaBridge, logger *slog.Logger) {
+	h.bridge = b
+	h.logger = logger
 }
 
 // ListPools handles GET /common/executor/pools
@@ -137,4 +147,103 @@ func (h *executorHandler) ListNativeActions(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	writeJSON(w, http.StatusOK, h.actions.Keys())
+}
+
+// ListAllActions handles GET /common/executor/all-actions
+// Returns all available actions (native Go + Java) with their metadata.
+func (h *executorHandler) ListAllActions(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	clientPrefix := r.URL.Query().Get("clientPrefix")
+	if clientPrefix == "" {
+		clientPrefix = "public"
+	}
+
+	var result []executor.ActionInfo
+
+	// Add native Go actions
+	if h.actions != nil {
+		for _, actionType := range h.actions.Keys() {
+			result = append(result, executor.ActionInfo{
+				ActionType:  actionType,
+				Category:    categorizeAction(actionType),
+				Description: getActionDescription(actionType),
+				IsNative:    true,
+			})
+		}
+	}
+
+	// Query Java executor for actions
+	if h.bridge != nil {
+		javaActions, err := h.bridge.ListActions(ctx, clientPrefix)
+		if err != nil {
+			h.logger.Warn("failed to list Java actions", "error", err)
+		} else {
+			result = append(result, javaActions...)
+		}
+	}
+
+	writeJSON(w, http.StatusOK, result)
+}
+
+// categorizeAction returns a category for a native action based on its type.
+func categorizeAction(actionType string) string {
+	switch {
+	case contains(actionType, "String"):
+		return "string"
+	case contains(actionType, "Date") || contains(actionType, "Time"):
+		return "datetime"
+	case contains(actionType, "List") || contains(actionType, "Map") || contains(actionType, "Collection"):
+		return "collection"
+	case contains(actionType, "For") || contains(actionType, "If") || contains(actionType, "Try") || contains(actionType, "While") || contains(actionType, "Goto"):
+		return "flow_control"
+	case contains(actionType, "WebService") || contains(actionType, "REST") || contains(actionType, "SOAP") || contains(actionType, "HTTP"):
+		return "http"
+	case contains(actionType, "Database") || contains(actionType, "Query"):
+		return "database"
+	case contains(actionType, "Parameter"):
+		return "parameter"
+	case contains(actionType, "UUID") || contains(actionType, "Random"):
+		return "misc"
+	default:
+		return "unknown"
+	}
+}
+
+func contains(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsHelper(s, substr))
+}
+
+func containsHelper(s, substr string) bool {
+	for i := 0; i <= len(s)-len(substr); i++ {
+		if s[i:i+len(substr)] == substr {
+			return true
+		}
+	}
+	return false
+}
+
+func getActionDescription(actionType string) string {
+	descriptions := map[string]string{
+		"br.com.senior.plutaoapp.workflow.actions.CreateStringValueAction":             "Creates a string value and stores it in context",
+		"br.com.senior.plutaoapp.workflow.actions.CreateEmptyListAction":               "Creates an empty list in context",
+		"br.com.senior.plutaoapp.workflow.actions.CreateEmptyMapAction":                "Creates an empty map in context",
+		"br.com.senior.plutaoapp.workflow.actions.AddObjectToListAction":               "Adds an object to a list in context",
+		"br.com.senior.plutaoapp.workflow.actions.AddObjectToMapAction":                "Adds an object to a map in context",
+		"br.com.senior.plutaoapp.workflow.actions.DateNowAction":                       "Gets the current date",
+		"br.com.senior.plutaoapp.workflow.actions.LocalDateNowAction":                  "Gets the current local date",
+		"br.com.senior.plutaoapp.workflow.actions.CreateRandomUUIDAction":              "Generates a random UUID",
+		"br.com.senior.plutaoapp.workflow.actions.ForAction":                           "Iterates over a list",
+		"br.com.senior.plutaoapp.workflow.actions.ForMapAction":                        "Iterates over a map",
+		"br.com.senior.plutaoapp.workflow.actions.TryCatchAction":                      "Try-catch block for error handling",
+		"br.com.senior.plutaoapp.workflow.actions.IfAction":                            "Conditional if-else logic",
+		"br.com.senior.plutaoapp.workflow.actions.WebServiceRestAction":                "Makes a REST HTTP call",
+		"br.com.senior.plutaoapp.workflow.actions.ConvertJsonStringToJsonObjectAction": "Parses JSON string to object",
+		"br.com.senior.plutaoapp.workflow.actions.ConvertObjectToJsonStringAction":     "Serializes object to JSON string",
+		"br.com.senior.plutaoapp.workflow.actions.ParameterAction":                     "Retrieves a workflow parameter",
+		"br.com.senior.plutaoapp.workflow.actions.ParameterCollectionAction":           "Retrieves workflow parameters as collection",
+	}
+	if desc, ok := descriptions[actionType]; ok {
+		return desc
+	}
+	return "Native Go action"
 }

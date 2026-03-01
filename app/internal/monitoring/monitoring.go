@@ -51,6 +51,16 @@ func (f *Factory) ForSchema(schema string) *DBMonitor {
 	return New(f.pool, schema)
 }
 
+// ForClientPrefix returns a DBMonitor scoped to the schema derived from clientPrefix.
+// Falls back to "public" if clientPrefix is empty.
+func (f *Factory) ForClientPrefix(clientPrefix string) *DBMonitor {
+	schema := db.SchemaFromClientPrefix(clientPrefix)
+	if schema == "" {
+		schema = "public"
+	}
+	return New(f.pool, schema)
+}
+
 // SchemaForClient derives the per-tenant schema name from a clientPrefix.
 // Falls back to "public" if clientPrefix is empty.
 func (f *Factory) SchemaForClient(clientPrefix string) string {

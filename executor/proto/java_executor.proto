@@ -1,0 +1,95 @@
+syntax = "proto3";
+
+package executor;
+
+option go_package = "gohnnect.internal/gohnnect/internal/executor/pb;pb";
+option java_package = "com.gohnnect.executor.proto";
+option java_multiple_files = true;
+
+service JavaExecutor {
+  // Execute runs a single action on the Java executor and returns the result.
+  rpc Execute(ExecuteRequest) returns (ExecuteResponse);
+
+  // Health checks whether the executor pod is ready to accept work.
+  rpc Health(HealthRequest) returns (HealthResponse);
+
+  // ReportMetrics is a client-streaming RPC called by executor pods.
+  // Each pod opens a long-lived stream and sends MetricsPush messages every 30 seconds.
+  rpc ReportMetrics(stream MetricsPush) returns (MetricsAck);
+
+  // ListActions returns all available Java actions with their metadata.
+  rpc ListActions(ListActionsRequest) returns (ListActionsResponse);
+}
+
+message ExecuteRequest {
+  string action_type   = 1; // fully-qualified Java class name
+  string action_config = 2; // JSON-serialized action fields
+  string context       = 3; // JSON-serialized ExecutionContext
+  string client_prefix = 4; // tenant, for logging on executor side
+  string log_level     = 5; // resolved effective log level (DEBUG/INFO/WARN/ERROR)
+  string trace_context = 6; // W3C traceparent header for distributed tracing
+}
+
+message ExecuteResponse {
+  string output     = 1; // JSON-serialized action output value
+  string signal     = 2; // signal spec (empty = normal completion)
+  string error      = 3; // non-empty if the executor itself errored (short summary)
+  string stacktrace = 4; // full Java stacktrace string, populated on any Throwable
+
+  repeated LogLine logs = 5; // log lines emitted by the action on the executor side
+}
+
+// Signal values in ExecuteResponse.signal:
+//   ""                                  — normal completion; output is in `output`
+//   RETURN:<json-value>                  — ReturnActionException
+//   GOTO:<actionName>                    — GoToActionException
+//   CONTINUE                            — ContinueActionException
+//   BREAK                               — BreakActionException
+//   VALIDATION_ERROR:<status>:<message> — ValidationErrorException
+//   CANCELED                            — CanceledProcessException
+//   ERROR:<message>                     — ActionProcessingException
+
+// LogLine is a single log entry emitted inside the Java executor during action execution.
+message LogLine {
+  string level        = 1; // DEBUG / INFO / WARN / ERROR
+  string message      = 2;
+  int64  timestamp_ms = 3; // epoch milliseconds
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool   ready   = 1;
+  string message = 2;
+}
+
+// MetricsPush is sent by executor pods to the Go app every 30 seconds.
+message MetricsPush {
+  string executor_address  = 1;  // pod's own gRPC address (host:port)
+  string pool_name         = 2;
+  string status            = 3;  // "HEALTHY" | "DEGRADED" | "UNHEALTHY"
+  double cpu_percent       = 4;
+  int64  memory_used_bytes  = 5;
+  int64  memory_limit_bytes = 6;
+  int64  jvm_heap_used     = 7;
+  int64  jvm_heap_max      = 8;
+  int32  thread_count      = 9;
+  int64  timestamp_ms      = 10; // epoch milliseconds
+}
+
+message MetricsAck {
+  bool accepted = 1;
+}
+
+message ListActionsRequest {}
+
+message ListActionsResponse {
+  repeated ActionMetadata actions = 1;
+}
+
+message ActionMetadata {
+  string action_type = 1;       // fully-qualified class name
+  string category = 2;          // e.g., "string", "datetime", "flow_control"
+  string description = 3;        // human-readable description
+  string input_schema = 4;      // JSON schema for action input
+}

@@ -1,0 +1,23 @@
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+
+String condition = (String) actionConfig.get("condition");
+String trueValue = (String) actionConfig.get("trueValue");
+String falseValue = (String) actionConfig.get("falseValue");
+
+if (trueValue == null || trueValue.trim().length() == 0 || !context.containsKey(trueValue)) {
+    throw new RuntimeException("Configuration error: True value not set or is not in context");
+}
+
+if (falseValue == null || falseValue.trim().length() == 0 || !context.containsKey(falseValue)) {
+    throw new RuntimeException("Configuration error: False value not set or is not in context");
+}
+
+ExpressionParser parser = new SpelExpressionParser();
+Boolean result = parser.parseExpression(condition).getValue(context, Boolean.class);
+
+if (Boolean.TRUE.equals(result)) {
+    output = context.get(trueValue);
+} else {
+    output = context.get(falseValue);
+}

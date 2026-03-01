@@ -1,1 +1,41 @@
 plutao-app-libs/
+web/node_modules
+
+# Go
+bin/
+*.exe
+
+# Maven
+executor/target/
+executor/.classpath
+executor/.project
+executor/.settings/
+executor/pom.xml.orig
+executor/apache-maven-*.tar.gz
+executor/maven/
+executor/*.rej
+executor/*.orig
+
+# Java
+*.class
+
+# Build outputs
+dist/
+web/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# Patches
+*.patch
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

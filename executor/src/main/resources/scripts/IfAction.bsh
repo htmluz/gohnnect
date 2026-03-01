@@ -1,0 +1,22 @@
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+
+String condition = (String) actionConfig.get("condition");
+Boolean result = true;
+
+if (condition != null && condition.trim().length() > 0) {
+    ExpressionParser parser = new SpelExpressionParser();
+    result = parser.parseExpression(condition).getValue(context, Boolean.class);
+}
+
+output = result;
+
+if (!result) {
+    java.util.Map alt = (java.util.Map) actionConfig.get("alternativeAction");
+    if (alt != null) {
+        String altName = (String) alt.get("actionName");
+        signal = "GOTO:" + altName;
+    } else {
+        signal = "RETURN:" + toJson(result);
+    }
+}

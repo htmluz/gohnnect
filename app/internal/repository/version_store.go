@@ -28,8 +28,8 @@ func (s *DBVersionStore) SaveVersion(ctx context.Context, schema, clientPrefix, 
 		INSERT INTO %s.workflow_historic
 			(workflow_name, client_prefix, integration_type, starter_action,
 			 url_reintegrate, active, workflow_description, routing_key,
-			 timeout, multithread, last_modified_by, created_at, last_modified)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+			 timeout, multithread, log_level, last_modified_by, created_at, last_modified)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
 		RETURNING id
 	`, schema)
 
@@ -37,7 +37,7 @@ func (s *DBVersionStore) SaveVersion(ctx context.Context, schema, clientPrefix, 
 	err := s.pool.QueryRow(ctx, q,
 		def.WorkflowName, def.ClientPrefix, def.IntegrationType, def.StarterAction,
 		def.URLReintegrate, def.Active, def.WorkflowDescription, def.RoutingKey,
-		def.Timeout, def.Multithread, meta.ModifiedBy, def.CreatedAt, meta.ModifiedAt,
+		def.Timeout, def.Multithread, def.LogLevel, meta.ModifiedBy, def.CreatedAt, meta.ModifiedAt,
 	).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("version_store.SaveVersion: %w", err)
@@ -84,7 +84,7 @@ func (s *DBVersionStore) GetVersion(ctx context.Context, schema, clientPrefix, _
 	q := fmt.Sprintf(`
 		SELECT workflow_name, client_prefix, integration_type, starter_action,
 		       url_reintegrate, active, workflow_description, routing_key,
-		       timeout, multithread, last_modified_by, created_at, last_modified
+		       timeout, multithread, log_level, last_modified_by, created_at, last_modified
 		FROM %s.workflow_historic
 		WHERE id = $1 AND client_prefix = $2
 	`, schema)
@@ -93,7 +93,7 @@ func (s *DBVersionStore) GetVersion(ctx context.Context, schema, clientPrefix, _
 	err = s.pool.QueryRow(ctx, q, id, clientPrefix).Scan(
 		&def.WorkflowName, &def.ClientPrefix, &def.IntegrationType, &def.StarterAction,
 		&def.URLReintegrate, &def.Active, &def.WorkflowDescription, &def.RoutingKey,
-		&def.Timeout, &def.Multithread, &def.LastModifiedBy, &def.CreatedAt, &def.LastModified,
+		&def.Timeout, &def.Multithread, &def.LogLevel, &def.LastModifiedBy, &def.CreatedAt, &def.LastModified,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {

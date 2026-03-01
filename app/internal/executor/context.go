@@ -3,6 +3,7 @@ package executor
 
 import (
 	"net/http"
+	"encoding/json"
 
 	"gohnnect.internal/gohnnect/internal/domain"
 )
@@ -56,7 +57,13 @@ func InjectRESTContext(ctx ExecutionContext, r *http.Request, body string, wf *d
 		params[k] = vs
 	}
 
-	ctx["body"] = body
+	var bodyMap map[string]any
+	if body != "" && json.Unmarshal([]byte(body), &bodyMap) == nil {
+		ctx["body"] = bodyMap
+	} else {
+		ctx["body"] = body
+	}
+
 	ctx["params"] = params
 	ctx["headers"] = headers
 	ctx["method"] = r.Method

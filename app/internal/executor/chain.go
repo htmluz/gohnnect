@@ -62,6 +62,18 @@ type JavaBridge interface {
 	// The bridge also appends any log lines from the executor response to the
 	// monitoring store directly.
 	Execute(ctx context.Context, req JavaBridgeRequest) (output string, err error)
+
+	// ListActions retrieves all available actions from a Java executor.
+	ListActions(ctx context.Context, clientPrefix string) ([]ActionInfo, error)
+}
+
+// ActionInfo contains metadata about an action.
+type ActionInfo struct {
+	ActionType  string `json:"actionType"`
+	Category    string `json:"category"`
+	Description string `json:"description"`
+	InputSchema string `json:"inputSchema"`
+	IsNative    bool   `json:"isNative"`
 }
 
 // JavaBridgeRequest carries everything needed to execute one action remotely.
@@ -76,19 +88,20 @@ type JavaBridgeRequest struct {
 // ChainRunner orchestrates a full workflow execution by walking the action chain.
 type ChainRunner struct {
 	bridge        JavaBridge
-	monitor       monitoring.Monitor
+	monFactory    *monitoring.Factory
 	cancelReg     *CancelRegistry
 	nativeActions *ActionRegistry
 	metrics       *metrics.Recorder
 	tracing       *tracing.Provider
 }
 
-// NewChainRunner creates a ChainRunner wired to the given bridge, monitor, cancel registry,
-// and native action registry. If nativeActions is nil, all actions are dispatched to the Java bridge.
-func NewChainRunner(bridge JavaBridge, monitor monitoring.Monitor, cancelReg *CancelRegistry, nativeActions *ActionRegistry) *ChainRunner {
+// NewChainRunner creates a ChainRunner wired to the given bridge, monitoring factory,
+// cancel registry, and native action registry. If nativeActions is nil, all actions
+// are dispatched to the Java bridge.
+func NewChainRunner(bridge JavaBridge, monFactory *monitoring.Factory, cancelReg *CancelRegistry, nativeActions *ActionRegistry) *ChainRunner {
 	return &ChainRunner{
 		bridge:        bridge,
-		monitor:       monitor,
+		monFactory:    monFactory,
 		cancelReg:     cancelReg,
 		nativeActions: nativeActions,
 	}
@@ -106,7 +119,6 @@ type RunOptions struct {
 	Workflow    *domain.Workflow
 	ProcessID   string
 	ProcessType string
-	LogFlags    WorkflowLogFlags
 }
 
 // RunChain walks the full action chain described by starterAction, mutates execCtx
@@ -165,7 +177,8 @@ func (c *ChainRunner) walkChain(
 		}
 
 		// Resolve effective log level for this action.
-		effectiveLevel := ResolveEffectiveLevel(node.LogLevel, opts.LogFlags)
+		// Per-action logLevel overrides the workflow-level logLevel (INHERIT = fall back to workflow).
+		effectiveLevel := ResolveEffectiveLevel(node.LogLevel, opts.Workflow.LogLevel)
 
 		// Execute the action.
 		output, err := c.executeAction(ctx, execCtx, node, opts, effectiveLevel)
@@ -259,6 +272,14 @@ func (c *ChainRunner) executeAction(
 	// Apply token substitution to the raw action config before dispatch.
 	resolvedConfig := resolveTokensInRaw(node.Raw, execCtx)
 
+	// Extract just this action's config (without nextAction chain) for cleaner logging.
+	actionInput := extractActionConfig(resolvedConfig)
+
+	if !node.DisableLogs {
+		c.WriteMonitoringLine(ctx, opts.ProcessID, opts.Workflow.ClientPrefix, domain.LogLevelDebug, effectiveLevel, "Action Start: "+node.ActionName, node.ActionName, node.ActionType)
+		c.WriteMonitoringLine(ctx, opts.ProcessID, opts.Workflow.ClientPrefix, domain.LogLevelDebug, effectiveLevel, "Action Input: "+actionInput, node.ActionName, node.ActionType)
+	}
+
 	// --- Native action dispatch ---
 	// Check the registry for a Go-native implementation before hitting the Java bridge.
 	if c.nativeActions != nil {
@@ -272,6 +293,11 @@ func (c *ChainRunner) executeAction(
 			execCtx[CtxKeyRunOptions] = &opts
 			execCtx[CtxKeyCurrentNode] = node
 			output, err := native.Execute(ctx, resolvedConfig, execCtx)
+
+			if !node.DisableLogs {
+				c.WriteMonitoringLine(ctx, opts.ProcessID, opts.Workflow.ClientPrefix, domain.LogLevelDebug, effectiveLevel, fmt.Sprintf("Action Output: %v", output), node.ActionName, node.ActionType)
+			}
+
 			// Clean up injected keys.
 			delete(execCtx, CtxKeyRunOptions)
 			delete(execCtx, CtxKeyCurrentNode)
@@ -288,6 +314,10 @@ func (c *ChainRunner) executeAction(
 	}
 
 	// --- Java bridge fallback ---
+	if !node.DisableLogs {
+		c.WriteMonitoringLine(ctx, opts.ProcessID, opts.Workflow.ClientPrefix, domain.LogLevelDebug, effectiveLevel, "Action Input (Java): "+actionInput, node.ActionName, node.ActionType)
+	}
+
 	req := JavaBridgeRequest{
 		ActionNode:   node,
 		ExecCtx:      execCtx,
@@ -356,6 +386,23 @@ func resolveStringsInMap(m map[string]any, ctx ExecutionContext) {
 			resolveStringsInSlice(t, ctx)
 		}
 	}
+}
+
+// extractActionConfig returns a clean JSON string of just the current action's config,
+// stripping out the nextAction and alternativeAction chains to avoid noise.
+func extractActionConfig(raw json.RawMessage) string {
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return string(raw)
+	}
+	// Remove the chain pointers to get just this action's config.
+	delete(m, "nextAction")
+	delete(m, "alternativeAction")
+	out, err := json.Marshal(m)
+	if err != nil {
+		return string(raw)
+	}
+	return string(out)
 }
 
 func resolveStringsInSlice(s []any, ctx ExecutionContext) {
@@ -432,7 +479,9 @@ func (c *ChainRunner) WriteMonitoringLine(
 		ActionName:          actionName,
 		ActionType:          actionType,
 	}
-	_, _ = c.monitor.AddLine(ctx, line)
+	if c.monFactory != nil {
+		_, _ = c.monFactory.ForClientPrefix(clientPrefix).AddLine(ctx, line)
+	}
 }
 
 // WriteStacktrace writes an ERROR monitoring line plus a details blob for a Java stacktrace.
@@ -442,6 +491,10 @@ func (c *ChainRunner) WriteStacktrace(
 	shortErr, stacktrace string,
 	actionName, actionType string,
 ) {
+	if c.monFactory == nil {
+		return
+	}
+	mon := c.monFactory.ForClientPrefix(clientPrefix)
 	line := &domain.MonitoringLine{
 		Timestamp:           time.Now().UTC(),
 		Level:               domain.LogLevelError,
@@ -452,7 +505,7 @@ func (c *ChainRunner) WriteStacktrace(
 		ActionName:          actionName,
 		ActionType:          actionType,
 	}
-	lineID, err := c.monitor.AddLine(ctx, line)
+	lineID, err := mon.AddLine(ctx, line)
 	if err != nil {
 		return
 	}
@@ -465,7 +518,7 @@ func (c *ChainRunner) WriteStacktrace(
 		"message":         exMsg,
 		"stacktrace":      stacktrace,
 	}
-	_ = c.monitor.AddDetails(ctx, lineID, details)
+	_ = mon.AddDetails(ctx, lineID, details)
 }
 
 func parseShortError(s string) (class, msg string) {

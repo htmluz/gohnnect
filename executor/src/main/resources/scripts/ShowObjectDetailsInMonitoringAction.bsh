@@ -1,0 +1,3 @@
+String objectName = (String) actionConfig.get("objectName");
+Object obj = context.get(objectName);
+logger.info(objectName + " = " + toJson(obj));

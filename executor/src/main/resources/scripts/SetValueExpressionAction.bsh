@@ -1,0 +1,27 @@
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+
+String expression = (String) actionConfig.get("expression");
+if (expression == null || expression.trim().length() == 0) {
+    throw new RuntimeException("expression not set");
+}
+
+try {
+    ExpressionParser parser = new SpelExpressionParser();
+    output = parser.parseExpression(expression).getValue(context, Object.class);
+} catch (Exception e) {
+    logger.error("Error evaluating expression '" + expression + "': " + e.getMessage());
+    
+    // Debug specific known keys if present in expression
+    if (expression.contains("converte-json-para-objeto-cliente")) {
+        Object val = context.get("converte-json-para-objeto-cliente");
+        if (val == null) {
+            logger.error("Variable 'converte-json-para-objeto-cliente' is NULL in context");
+        } else {
+            logger.error("Variable 'converte-json-para-objeto-cliente' type: " + val.getClass().getName());
+            logger.error("Variable 'converte-json-para-objeto-cliente' content: " + val.toString());
+        }
+    }
+    
+    throw e;
+}

@@ -1,0 +1,2 @@
+String stringValue = (String) actionConfig.get("stringValue");
+output = stringValue;

@@ -92,7 +92,7 @@ func main() {
 		DefaultSchema:  cfg.DefaultSchema,
 	})
 	bridge := executor.NewJavaBridgeClient(executorRepo, monFactory, logger)
-	chainRunner := executor.NewChainRunner(bridge, monFactory.ForSchema(cfg.DefaultSchema), cancelRegistry, nativeActions)
+	chainRunner := executor.NewChainRunner(bridge, monFactory, cancelRegistry, nativeActions)
 	logger.Info("native actions registered", "count", nativeActions.Len())
 
 	// ---- Observability (Prometheus + OTEL) -------------------------------------
@@ -155,8 +155,9 @@ func main() {
 	monitoringH := handler.NewMonitoring(monitoringRepo, cfg.DefaultSchema)
 	executorH := handler.NewExecutor(executorRepo, "public")
 	executorH.SetActionRegistry(nativeActions)
+	executorH.SetBridge(bridge, logger)
 	clientH := handler.NewClient(clientRepo, cfg.DefaultSchema)
-	executionH := handler.NewExecution(workflowRepo, parameterRepo, chainRunner, monFactory, dashFactory, cancelRegistry, cfg.DefaultSchema, logger)
+	executionH := handler.NewExecution(workflowRepo, chainRunner, monFactory, dashFactory, cancelRegistry, cfg.DefaultSchema, logger)
 	executionH.SetObservability(metricsRec, tracingProvider)
 	killH := handler.NewKill(cancelRegistry)
 	crudDatabaseH := handler.NewCrudDatabase(crudDatabaseSvc)
@@ -248,6 +249,7 @@ func main() {
 
 	// --- Monitoring routes (read-only) ------------------------------------------
 	mux.HandleFunc("GET /{clientPrefix}/monitoring", monitoringH.List)
+	mux.HandleFunc("GET /{clientPrefix}/monitoring/by-workflow/{workflow}", monitoringH.ListByWorkflow)
 	mux.HandleFunc("GET /{clientPrefix}/monitoring/{id}", monitoringH.Get)
 
 	// --- Executor internal routes (no auth) -------------------------------------
@@ -258,6 +260,7 @@ func main() {
 	mux.HandleFunc("GET /common/executor/pool/{clientPrefix}", executorH.GetTenantPool)
 	mux.HandleFunc("PUT /common/executor/pool/{clientPrefix}", executorH.AssignTenantPool)
 	mux.HandleFunc("GET /common/executor/native-actions", executorH.ListNativeActions)
+	mux.HandleFunc("GET /common/executor/all-actions", executorH.ListAllActions)
 
 	// --- Client routes (read-only, no auth) -------------------------------------
 	mux.HandleFunc("GET /common/clients/{urlPrefix}", clientH.Get)
@@ -287,7 +290,7 @@ func main() {
 
 	// Queue dispatcher.
 	dispatcher := queue.NewDispatcher(
-		queueRepo, workflowRepo, parameterRepo, chainRunner, monFactory, dashFactory, cancelRegistry,
+		queueRepo, workflowRepo, chainRunner, monFactory, dashFactory, cancelRegistry,
 		cfg.QueuePollInterval, cfg.DefaultSchema, logger,
 	)
 	dispatcher.SetObservability(metricsRec, tracingProvider)

@@ -96,6 +96,34 @@ func (x *MetricsAck) Reset()         {}
 func (x *MetricsAck) String() string { return "" }
 func (x *MetricsAck) ProtoMessage()  {}
 
+// ListActionsRequest is the input for the ListActions RPC.
+type ListActionsRequest struct{}
+
+func (x *ListActionsRequest) Reset()         {}
+func (x *ListActionsRequest) String() string { return "" }
+func (x *ListActionsRequest) ProtoMessage()  {}
+
+// ListActionsResponse contains all available Java actions.
+type ListActionsResponse struct {
+	Actions []*ActionMetadata `protobuf:"bytes,1,rep,name=actions,proto3" json:"actions,omitempty"`
+}
+
+func (x *ListActionsResponse) Reset()         {}
+func (x *ListActionsResponse) String() string { return "" }
+func (x *ListActionsResponse) ProtoMessage()  {}
+
+// ActionMetadata describes a single action.
+type ActionMetadata struct {
+	ActionType  string `protobuf:"bytes,1,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"`
+	Category    string `protobuf:"bytes,2,opt,name=category,proto3" json:"category,omitempty"`
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	InputSchema string `protobuf:"bytes,4,opt,name=input_schema,json=inputSchema,proto3" json:"input_schema,omitempty"`
+}
+
+func (x *ActionMetadata) Reset()         {}
+func (x *ActionMetadata) String() string { return x.ActionType }
+func (x *ActionMetadata) ProtoMessage()  {}
+
 // ---- gRPC client interface --------------------------------------------------
 
 // JavaExecutorClient is the client API for the JavaExecutor service.
@@ -103,6 +131,7 @@ type JavaExecutorClient interface {
 	Execute(ctx context.Context, in *ExecuteRequest, opts ...grpc.CallOption) (*ExecuteResponse, error)
 	Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error)
 	ReportMetrics(ctx context.Context, opts ...grpc.CallOption) (JavaExecutor_ReportMetricsClient, error)
+	ListActions(ctx context.Context, in *ListActionsRequest, opts ...grpc.CallOption) (*ListActionsResponse, error)
 }
 
 type javaExecutorClient struct {
@@ -140,6 +169,15 @@ func (c *javaExecutorClient) ReportMetrics(ctx context.Context, opts ...grpc.Cal
 	return x, nil
 }
 
+func (c *javaExecutorClient) ListActions(ctx context.Context, in *ListActionsRequest, opts ...grpc.CallOption) (*ListActionsResponse, error) {
+	out := new(ListActionsResponse)
+	err := c.cc.Invoke(ctx, "/executor.JavaExecutor/ListActions", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // JavaExecutor_ReportMetricsClient is the client streaming interface for ReportMetrics.
 type JavaExecutor_ReportMetricsClient interface {
 	Send(*MetricsPush) error
@@ -173,6 +211,7 @@ type JavaExecutorServer interface {
 	Execute(context.Context, *ExecuteRequest) (*ExecuteResponse, error)
 	Health(context.Context, *HealthRequest) (*HealthResponse, error)
 	ReportMetrics(JavaExecutor_ReportMetricsServer) error
+	ListActions(context.Context, *ListActionsRequest) (*ListActionsResponse, error)
 }
 
 // UnimplementedJavaExecutorServer can be embedded for forward compatibility.
@@ -186,6 +225,9 @@ func (UnimplementedJavaExecutorServer) Health(context.Context, *HealthRequest) (
 }
 func (UnimplementedJavaExecutorServer) ReportMetrics(JavaExecutor_ReportMetricsServer) error {
 	return status.Errorf(codes.Unimplemented, "method ReportMetrics not implemented")
+}
+func (UnimplementedJavaExecutorServer) ListActions(context.Context, *ListActionsRequest) (*ListActionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListActions not implemented")
 }
 
 // JavaExecutor_ReportMetricsServer is the server streaming interface for ReportMetrics.
@@ -227,6 +269,10 @@ var _JavaExecutor_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Health",
 			Handler:    _JavaExecutor_Health_Handler,
+		},
+		{
+			MethodName: "ListActions",
+			Handler:    _JavaExecutor_ListActions_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
@@ -277,4 +323,22 @@ func _JavaExecutor_Health_Handler(srv interface{}, ctx context.Context, dec func
 
 func _JavaExecutor_ReportMetrics_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(JavaExecutorServer).ReportMetrics(&javaExecutorReportMetricsServer{stream})
+}
+
+func _JavaExecutor_ListActions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListActionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(JavaExecutorServer).ListActions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/executor.JavaExecutor/ListActions",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(JavaExecutorServer).ListActions(ctx, req.(*ListActionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }

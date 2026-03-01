@@ -1,0 +1,9 @@
+String code = (String) actionConfig.get("code");
+if (code == null || code.trim().length() == 0) {
+    output = null;
+    return;
+}
+
+bsh.Interpreter javaI = new bsh.Interpreter();
+javaI.set("context", context);
+output = javaI.eval(code);
