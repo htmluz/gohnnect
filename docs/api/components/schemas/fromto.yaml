@@ -1,0 +1,46 @@
+FromTo:
+  type: object
+  description: >
+    A key-value mapping entry within a named collection, used for code translation
+    (e.g. mapping an external system code to an internal value).
+    The `collection` field is always stored in UPPERCASE.
+    The `from` field is Base64-encoded in path parameters for HTTP requests
+    but is returned decoded (plain string) in JSON responses.
+  required:
+    - collection
+    - from
+    - to
+    - clientPrefix
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    collection:
+      type: string
+      description: Collection name. Always stored in UPPERCASE.
+      example: "STATUS_MAP"
+    from:
+      type: string
+      description: >
+        The source key (plain string in JSON responses).
+        When used in URL path segments, this value must be Base64-encoded
+        (standard encoding, not URL-safe).
+      example: "OPEN"
+    to:
+      type: string
+      description: The mapped target value.
+      example: "IN_PROGRESS"
+    clientPrefix:
+      type: string
+      example: "ACME"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"

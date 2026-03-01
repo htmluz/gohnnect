@@ -1,0 +1,41 @@
+Parameter:
+  type: object
+  description: >
+    A named configuration parameter used by workflow actions at runtime.
+    The `parameterValue` field is always returned as an empty string in API responses
+    (it is encrypted at rest and decrypted only within the execution engine).
+  required:
+    - parameterName
+    - parameterValue
+    - parameterDescription
+    - clientPrefix
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    parameterName:
+      type: string
+      example: "ZENDESK_BASE_URL"
+    parameterValue:
+      type: string
+      description: >
+        Always empty string ("") in API responses. Provide the plaintext value
+        only when creating or updating a parameter.
+      example: ""
+    parameterDescription:
+      type: string
+      example: "Base URL for the Zendesk API"
+    clientPrefix:
+      type: string
+      example: "ACME"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"

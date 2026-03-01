@@ -1,0 +1,159 @@
+clientPrefix:
+  name: clientPrefix
+  in: path
+  required: true
+  description: >
+    Tenant identifier. Must match a registered client in the platform.
+    Used to scope all resources to a specific tenant.
+  schema:
+    type: string
+  example: "ACME"
+
+workflowName:
+  name: workflowName
+  in: path
+  required: true
+  description: Unique name of the workflow within the tenant.
+  schema:
+    type: string
+  example: "ura-zendesk-consulta-dados-ticket"
+
+credentialName:
+  name: name
+  in: path
+  required: true
+  description: Unique name of the credential within the tenant.
+  schema:
+    type: string
+  example: "zendesk-api-key"
+
+credentialNameExport:
+  name: credentialName
+  in: path
+  required: true
+  description: Unique name of the credential to export.
+  schema:
+    type: string
+  example: "zendesk-api-key"
+
+parameterName:
+  name: name
+  in: path
+  required: true
+  description: Unique name of the parameter within the tenant.
+  schema:
+    type: string
+  example: "ZENDESK_BASE_URL"
+
+parameterNameExport:
+  name: parameterName
+  in: path
+  required: true
+  description: Unique name of the parameter to export.
+  schema:
+    type: string
+  example: "ZENDESK_BASE_URL"
+
+collection:
+  name: collection
+  in: path
+  required: true
+  description: >
+    Name of the FromTo collection. Case-insensitive on input but always stored
+    and returned in UPPERCASE.
+  schema:
+    type: string
+  example: "STATUS_MAP"
+
+fromBase64:
+  name: from
+  in: path
+  required: true
+  description: >
+    The `from` key for a specific FromTo entry, Base64-encoded (standard encoding).
+    The plain value "OPEN" would be encoded as "T1BFTg==".
+  schema:
+    type: string
+    format: byte
+  example: "T1BFTg=="
+
+identifier:
+  name: identifier
+  in: path
+  required: true
+  description: Unique name of the sequence within the tenant.
+  schema:
+    type: string
+  example: "invoice-counter"
+
+aiCatalogId:
+  name: id
+  in: path
+  required: true
+  description: Numeric ID of the AI catalog entry (int64).
+  schema:
+    type: integer
+    format: int64
+  example: 1
+
+monitoringId:
+  name: id
+  in: path
+  required: true
+  description: >
+    Unique monitoring process ID.
+    Format: "{TYPE}_{yyyy-MM-dd_HH-mm-ss}.{nanos}" (e.g. "REST_2026-02-28_14-30-00.123456789").
+  schema:
+    type: string
+  example: "REST_2026-02-28_14-30-00.123456789"
+
+versionId:
+  name: id
+  in: path
+  required: true
+  description: >
+    Opaque workflow version ID (stringified bigint from workflow_historic table).
+  schema:
+    type: string
+  example: "42"
+
+tenant:
+  name: tenant
+  in: path
+  required: true
+  description: >
+    DataSource name for a database configuration. This is NOT the same as clientPrefix.
+  schema:
+    type: string
+  example: "erp-production"
+
+killId:
+  name: id
+  in: path
+  required: true
+  description: Monitoring process ID of the execution to kill (same format as monitoringId).
+  schema:
+    type: string
+  example: "REST_2026-02-28_14-30-00.123456789"
+
+limitQuery:
+  name: limit
+  in: query
+  required: false
+  description: Maximum number of records to return. Defaults to 50.
+  schema:
+    type: integer
+    default: 50
+    minimum: 1
+  example: 50
+
+offsetQuery:
+  name: offset
+  in: query
+  required: false
+  description: Number of records to skip for pagination. Defaults to 0.
+  schema:
+    type: integer
+    default: 0
+    minimum: 0
+  example: 0

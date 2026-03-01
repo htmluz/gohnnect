@@ -1,0 +1,90 @@
+/{clientPrefix}/sequences/{identifier}:
+  get:
+    operationId: getSequence
+    summary: Get the current value of a sequence (without incrementing)
+    tags: [Sequences]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/identifier"
+    responses:
+      "200":
+        description: The current sequence record.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/sequence.yaml#/Sequence"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: resetSequence
+    summary: Reset a sequence to an explicit value
+    description: Sets the sequence value to the provided integer. The sequence must already exist.
+    tags: [Sequences]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/identifier"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [value]
+            properties:
+              value:
+                type: integer
+                format: int64
+                description: The value to reset the sequence to.
+                example: 100
+    responses:
+      "200":
+        description: Sequence reset successfully.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/sequence.yaml#/SequenceResetResponse"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteSequence
+    summary: Delete a sequence
+    tags: [Sequences]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/identifier"
+    responses:
+      "204":
+        description: Sequence deleted successfully. No body.
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/sequences/{identifier}/next:
+  post:
+    operationId: nextSequence
+    summary: Atomically increment a sequence and return the new value
+    description: >
+      Increments the sequence by 1 and returns the new value.
+      If the sequence does not exist, it is created starting at 1.
+    tags: [Sequences]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/identifier"
+    responses:
+      "200":
+        description: The new (post-increment) sequence value.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/sequence.yaml#/SequenceNextResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

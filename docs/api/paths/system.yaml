@@ -1,0 +1,63 @@
+/health:
+  get:
+    operationId: healthCheck
+    summary: Health check endpoint
+    description: >
+      Returns 200 with `{"status":"ok"}` when the server is running.
+      No authentication required. Used by load balancers and readiness probes.
+    tags: [System]
+    responses:
+      "200":
+        description: Server is healthy.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ok]
+                  example: "ok"
+
+/metrics:
+  get:
+    operationId: prometheusMetrics
+    summary: Prometheus metrics scrape endpoint
+    description: >
+      Exposes Prometheus-format metrics for scraping.
+      No authentication required. Only available when metrics are enabled
+      in server configuration (`METRICS_ENABLED=true`).
+      Returns 404 if metrics are disabled.
+    tags: [System]
+    responses:
+      "200":
+        description: Prometheus text format metrics.
+        content:
+          text/plain:
+            schema:
+              type: string
+              example: |
+                # HELP go_gc_duration_seconds A summary of the pause duration of garbage collection cycles.
+                # TYPE go_gc_duration_seconds summary
+                go_gc_duration_seconds{quantile="0"} 1.234e-05
+
+/common/kill/{clientPrefix}/{id}:
+  put:
+    operationId: killExecution
+    summary: Cancel a running workflow execution
+    description: >
+      Signals a running execution to stop via context cancellation.
+      The execution will be marked as CANCELLED in the monitoring record.
+      If the execution has already finished, this is a no-op (204 still returned).
+      The `{id}` is the monitoring process ID
+      (format: "{TYPE}_{yyyy-MM-dd_HH-mm-ss}.{nanos}").
+    tags: [System]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/killId"
+    responses:
+      "204":
+        description: Cancellation signal sent (or execution already complete). No body.
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

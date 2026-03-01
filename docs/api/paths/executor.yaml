@@ -1,0 +1,184 @@
+/common/executor/pools:
+  get:
+    operationId: listExecutorPools
+    summary: List all executor pools
+    description: >
+      Returns all registered executor pool configurations.
+      This endpoint is platform-wide (not per-tenant) and uses the public schema.
+    tags: [Executor]
+    responses:
+      "200":
+        description: Array of executor pool configurations.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/executor.yaml#/ExecutorPool"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/common/executor/registry:
+  get:
+    operationId: listExecutorRegistry
+    summary: List all registered executor pods
+    description: >
+      Returns all executor pod registrations across all pools with their latest metrics.
+      This endpoint is platform-wide and uses the public schema.
+    tags: [Executor]
+    responses:
+      "200":
+        description: Array of executor registry entries.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/executor.yaml#/ExecutorRegistry"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/common/executor/register:
+  post:
+    operationId: registerExecutor
+    summary: Register a Java executor pod
+    description: >
+      Called by Java executor pods on startup to register themselves with the platform.
+      Uses upsert semantics — re-registering the same address updates the pool assignment
+      and resets status to HEALTHY.
+    tags: [Executor]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [address, poolName]
+            properties:
+              address:
+                type: string
+                description: gRPC address (host:port) of the executor pod.
+                example: "10.0.0.42:9090"
+              poolName:
+                type: string
+                description: The executor pool this pod belongs to.
+                example: "community"
+    responses:
+      "200":
+        description: Executor registered successfully.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [registered]
+                  example: "registered"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/common/executor/metrics:
+  post:
+    operationId: pushExecutorMetrics
+    summary: Push health metrics from an executor pod
+    description: >
+      Called periodically by each Java executor pod to report current resource utilization.
+      The executor must already be registered via POST /common/executor/register.
+    tags: [Executor]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/executor.yaml#/MetricsPushRequest"
+    responses:
+      "200":
+        description: Metrics recorded successfully.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ok]
+                  example: "ok"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        description: Executor not registered — must call /common/executor/register first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/common/executor/pool/{clientPrefix}:
+  get:
+    operationId: getTenantPool
+    summary: Get the executor pool assigned to a tenant
+    description: >
+      Returns the pool name assigned to the given tenant.
+      If no explicit assignment exists, returns "community" (the default pool).
+    tags: [Executor]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: The pool name for the tenant.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [poolName]
+              properties:
+                poolName:
+                  type: string
+                  example: "community"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: assignTenantPool
+    summary: Assign a tenant to an executor pool
+    description: >
+      Sets or updates the executor pool assignment for a tenant.
+      Uses upsert semantics — the assignment is created if it does not exist.
+    tags: [Executor]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [poolName]
+            properties:
+              poolName:
+                type: string
+                description: Pool name to assign the tenant to.
+                example: "enterprise"
+    responses:
+      "200":
+        description: Pool assignment updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [assigned]
+                  example: "assigned"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

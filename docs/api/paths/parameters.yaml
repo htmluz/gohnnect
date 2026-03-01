@@ -1,0 +1,106 @@
+/{clientPrefix}/parameters:
+  get:
+    operationId: listParameters
+    summary: List all parameters for a tenant
+    tags: [Parameters]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: Array of parameter records. `parameterValue` is always empty string.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/parameter.yaml#/Parameter"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  post:
+    operationId: createParameter
+    summary: Create a new parameter
+    tags: [Parameters]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/parameter.yaml#/Parameter"
+    responses:
+      "200":
+        description: The created parameter. `parameterValue` is always empty string in the response.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/parameter.yaml#/Parameter"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "409":
+        $ref: "../components/responses/errors.yaml#/Conflict"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/parameters/{name}:
+  get:
+    operationId: getParameter
+    summary: Get a specific parameter by name
+    tags: [Parameters]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/parameterName"
+    responses:
+      "200":
+        description: The parameter. `parameterValue` is always empty string.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/parameter.yaml#/Parameter"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: updateParameter
+    summary: Update an existing parameter
+    tags: [Parameters]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/parameterName"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/parameter.yaml#/Parameter"
+    responses:
+      "200":
+        description: The updated parameter. `parameterValue` is always empty string in the response.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/parameter.yaml#/Parameter"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteParameter
+    summary: Delete a parameter
+    tags: [Parameters]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/parameterName"
+    responses:
+      "204":
+        description: Parameter deleted successfully. No body.
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gohnnect
+      POSTGRES_PASSWORD: gohnnect
+      POSTGRES_DB: gohnnect
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gohnnect -d gohnnect"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    ports:
+      # Expose locally for debugging/psql access; remove in production
+      - "5432:5432"
+
+  app:
+    image: gohnnect:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Override DS_URL to point at the compose postgres service
+      DS_URL: postgres://gohnnect:gohnnect@postgres:5432/gohnnect?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

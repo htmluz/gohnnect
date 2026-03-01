@@ -1,0 +1,320 @@
+KeyValue:
+  type: object
+  description: A per-workflow key-value metadata pair stored alongside the workflow.
+  required:
+    - clientPrefix
+    - key
+    - value
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    clientPrefix:
+      type: string
+      example: "ACME"
+    key:
+      type: string
+      example: "owner"
+    value:
+      type: string
+      example: "integrations-team"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-01T00:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"
+
+Workflow:
+  type: object
+  description: >
+    The live/main version of a workflow including all operational columns.
+    This is the version that the execution engine runs.
+  required:
+    - workflowname
+    - clientprefix
+    - integrationtype
+    - starteraction
+    - urlreintegrate
+    - active
+    - workflowdescription
+    - maxfailuresbeforedeactivation
+    - emailstonotifyafterfailure
+    - pendingnotificationaboutdeactivation
+    - pendingjobschedulingremoval
+    - consecutivefailurecount
+    - routingkey
+    - timeout
+    - multithread
+    - lastmodifiedby
+    - createdat
+    - lastmodified
+  properties:
+    workflowname:
+      type: string
+      example: "ura-zendesk-consulta-dados-ticket"
+    clientprefix:
+      type: string
+      example: "ACME"
+    integrationtype:
+      $ref: "common.yaml#/IntegrationType"
+    starteraction:
+      description: >
+        The root action node as a JSON object. The shape is defined by the action type
+        registry in SPEC.md. Arbitrary — consumers must treat this as opaque JSON.
+      type: object
+      additionalProperties: true
+      example: {"actionName": "start", "actionType": "SetValueAction"}
+    urlreintegrate:
+      type: string
+      description: Callback URL used for async re-integration patterns.
+      example: "https://example.com/webhook"
+    active:
+      $ref: "common.yaml#/ActiveStatus"
+    workflowdescription:
+      type: string
+      example: "Queries ticket data from Zendesk"
+    maxfailuresbeforedeactivation:
+      type: integer
+      description: Auto-deactivates the workflow after this many consecutive failures (0 = disabled).
+      example: 5
+    emailstonotifyafterfailure:
+      type: string
+      description: Comma-separated list of email addresses to notify on workflow failure.
+      example: "ops@example.com,dev@example.com"
+    pendingnotificationaboutdeactivation:
+      type: boolean
+      description: True if a deactivation notification email is pending.
+      example: false
+    pendingjobschedulingremoval:
+      type: boolean
+      description: True if the job scheduler entry is pending removal.
+      example: false
+    consecutivefailurecount:
+      type: integer
+      description: Current count of consecutive execution failures.
+      example: 0
+    routingkey:
+      type: string
+      description: >
+        AMQP routing key / executor pool name for this workflow.
+        Defaults to "community" when not set.
+      example: "community"
+    timeout:
+      type: integer
+      description: Execution timeout in seconds. Defaults to 14400 (4 hours) when 0 or negative.
+      example: 14400
+    multithread:
+      type: integer
+      description: Maximum concurrent executions of this workflow. Minimum 1.
+      example: 1
+    lastmodifiedby:
+      type: string
+      example: "alice"
+    createdat:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastmodified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    keyValues:
+      type: array
+      description: Optional key-value metadata attached to this workflow.
+      items:
+        $ref: "#/KeyValue"
+
+WorkflowStaging:
+  type: object
+  description: >
+    The editable draft of a workflow. Contains only definition columns (no operational counters).
+    This is what is read, written, and compiled before being applied to main.
+  required:
+    - workflowname
+    - clientprefix
+    - integrationtype
+    - starteraction
+    - urlreintegrate
+    - active
+    - workflowdescription
+    - routingkey
+    - timeout
+    - multithread
+    - lastmodifiedby
+    - createdat
+    - lastmodified
+  properties:
+    workflowname:
+      type: string
+      example: "ura-zendesk-consulta-dados-ticket"
+    clientprefix:
+      type: string
+      example: "ACME"
+    integrationtype:
+      $ref: "common.yaml#/IntegrationType"
+    starteraction:
+      description: The root action node as a JSON object (opaque).
+      type: object
+      additionalProperties: true
+      example: {"actionName": "start", "actionType": "SetValueAction"}
+    urlreintegrate:
+      type: string
+      example: ""
+    active:
+      $ref: "common.yaml#/ActiveStatus"
+    workflowdescription:
+      type: string
+      example: "Queries ticket data from Zendesk"
+    routingkey:
+      type: string
+      example: "community"
+    timeout:
+      type: integer
+      example: 14400
+    multithread:
+      type: integer
+      example: 1
+    lastmodifiedby:
+      type: string
+      example: "alice"
+    createdat:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastmodified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    keyValues:
+      type: array
+      items:
+        $ref: "#/KeyValue"
+
+WorkflowHistoric:
+  type: object
+  description: A versioned snapshot of a workflow definition stored in workflow_historic.
+  required:
+    - id
+    - workflowname
+    - clientprefix
+    - integrationtype
+    - starteraction
+    - urlreintegrate
+    - active
+    - workflowdescription
+    - routingkey
+    - timeout
+    - multithread
+    - lastmodifiedby
+    - createdat
+    - lastmodified
+  properties:
+    id:
+      type: integer
+      format: int64
+      description: Auto-increment primary key used as version ID for rollback.
+      example: 42
+    workflowname:
+      type: string
+      example: "ura-zendesk-consulta-dados-ticket"
+    clientprefix:
+      type: string
+      example: "ACME"
+    integrationtype:
+      $ref: "common.yaml#/IntegrationType"
+    starteraction:
+      type: object
+      additionalProperties: true
+      example: {"actionName": "start", "actionType": "SetValueAction"}
+    urlreintegrate:
+      type: string
+      example: ""
+    active:
+      $ref: "common.yaml#/ActiveStatus"
+    workflowdescription:
+      type: string
+      example: "Queries ticket data from Zendesk"
+    routingkey:
+      type: string
+      example: "community"
+    timeout:
+      type: integer
+      example: 14400
+    multithread:
+      type: integer
+      example: 1
+    lastmodifiedby:
+      type: string
+      example: "alice"
+    createdat:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastmodified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+
+WorkflowDefinition:
+  type: object
+  description: >
+    Minimal workflow definition shape used by version store reads (GET historic/read/{id}).
+    Identical to WorkflowHistoric but without the id field.
+  required:
+    - workflowname
+    - clientprefix
+    - integrationtype
+    - starteraction
+    - urlreintegrate
+    - active
+    - workflowdescription
+    - routingkey
+    - timeout
+    - multithread
+    - lastmodifiedby
+    - createdat
+    - lastmodified
+  properties:
+    workflowname:
+      type: string
+      example: "ura-zendesk-consulta-dados-ticket"
+    clientprefix:
+      type: string
+      example: "ACME"
+    integrationtype:
+      $ref: "common.yaml#/IntegrationType"
+    starteraction:
+      type: object
+      additionalProperties: true
+    urlreintegrate:
+      type: string
+      example: ""
+    active:
+      $ref: "common.yaml#/ActiveStatus"
+    workflowdescription:
+      type: string
+      example: "Queries ticket data from Zendesk"
+    routingkey:
+      type: string
+      example: "community"
+    timeout:
+      type: integer
+      example: 14400
+    multithread:
+      type: integer
+      example: 1
+    lastmodifiedby:
+      type: string
+      example: "alice"
+    createdat:
+      type: string
+      format: date-time
+    lastmodified:
+      type: string
+      format: date-time

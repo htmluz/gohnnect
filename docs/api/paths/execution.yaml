@@ -1,0 +1,81 @@
+/{clientPrefix}/{workflowName}:
+  post:
+    operationId: executeWorkflow
+    summary: Trigger a REST workflow execution
+    description: >
+      Executes the named workflow for the tenant synchronously.
+      The request body is passed as the execution context payload — its shape is
+      workflow-defined and opaque to the API layer.
+
+      **Response shape** varies based on what the workflow returns:
+      - If the chain result is null/empty → 204 No Content
+      - If the chain result is a JSON string → 200 with `application/json`
+      - If the chain result is a plain string → 200 with `text/plain`
+      - If the chain result is a structured value → 200 with `application/json`
+
+      **Error responses:**
+      - 404 — workflow not found
+      - 503 — workflow is inactive (`WORKFLOW_INACTIVE`)
+      - 499 — execution was cancelled externally (no body)
+      - 400/422/other — `ValidationErrorSignal` from within the workflow (may be
+        `application/json` ErrorResponse or `text/plain` depending on `APIFormat` flag)
+      - 500 — internal execution error
+
+      **Timeout:** determined by the workflow's `timeout` field (default 14400s / 4h).
+      On timeout the connection is dropped and the process is marked TIMEOUT.
+    tags: [Execution]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+            description: Arbitrary workflow input payload. Shape is workflow-specific.
+        text/plain:
+          schema:
+            type: string
+    responses:
+      "200":
+        description: >
+          Workflow executed successfully and returned a value.
+          Content-Type is either `application/json` or `text/plain` depending on
+          the workflow return value.
+        content:
+          application/json:
+            schema:
+              description: Arbitrary workflow result — shape is workflow-specific.
+              additionalProperties: true
+          text/plain:
+            schema:
+              type: string
+      "204":
+        description: Workflow executed successfully and returned no value.
+      "400":
+        description: >
+          Validation error raised by the workflow with APIFormat=true,
+          or bad request (e.g. failed to read body).
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+          text/plain:
+            schema:
+              type: string
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "499":
+        description: >
+          Execution was cancelled externally (via PUT /common/kill/{clientPrefix}/{id}).
+          No response body.
+      "500":
+        description: Internal execution error.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "503":
+        $ref: "../components/responses/errors.yaml#/WorkflowInactive"

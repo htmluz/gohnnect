@@ -1,0 +1,173 @@
+/cruddatabase/classnames:
+  get:
+    operationId: listDriverClassnames
+    summary: List all supported database driver classnames (platform-wide, no tenant)
+    description: >
+      Returns the static list of supported JDBC-style driver classnames.
+      This endpoint requires no `clientPrefix` and is platform-wide.
+    tags: [CrudDatabase]
+    responses:
+      "200":
+        description: The list of supported driver classnames.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/cruddatabase.yaml#/DriverClassnamesResponse"
+
+/{clientPrefix}/cruddatabase:
+  get:
+    operationId: listDatabaseConfigs
+    summary: List all external database configurations for a tenant
+    description: >
+      Returns all DatabaseConfig records for the tenant.
+      `urlConnection` is always empty string in responses.
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: Array of database configurations.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  post:
+    operationId: createDatabaseConfig
+    summary: Create a new external database configuration
+    description: >
+      Creates a DatabaseConfig entry. `urlConnection` is encrypted at rest.
+      The response always returns `urlConnection` as empty string.
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+    responses:
+      "200":
+        description: The created database config. `urlConnection` is always empty string.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "409":
+        $ref: "../components/responses/errors.yaml#/Conflict"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/cruddatabase/test-connection:
+  post:
+    operationId: testDatabaseConnection
+    summary: Test an external database connection
+    description: >
+      Attempts to establish a connection using the provided DatabaseConfig.
+      Does not persist any data. Returns 200 on success, 400 on failure.
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+    responses:
+      "200":
+        description: Connection test succeeded.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ok]
+                  example: "ok"
+      "400":
+        description: Connection test failed.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+            example:
+              error: "connection refused"
+              code: "CONNECTION_FAILED"
+
+/{clientPrefix}/cruddatabase/{tenant}:
+  get:
+    operationId: getDatabaseConfig
+    summary: Get a specific database configuration by tenant (DataSource name)
+    description: >
+      Note: `{tenant}` here is the DataSource name, NOT the clientPrefix.
+      `urlConnection` is always empty string in the response.
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/tenant"
+    responses:
+      "200":
+        description: The database config. `urlConnection` is always empty string.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: updateDatabaseConfig
+    summary: Update an existing database configuration
+    description: >
+      `{tenant}` is the DataSource name. `urlConnection` is encrypted at rest.
+      The response always returns `urlConnection` as empty string.
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/tenant"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+    responses:
+      "200":
+        description: The updated database config. `urlConnection` is always empty string.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/cruddatabase.yaml#/DatabaseConfig"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteDatabaseConfig
+    summary: Delete a database configuration
+    tags: [CrudDatabase]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/tenant"
+    responses:
+      "204":
+        description: Database config deleted successfully. No body.
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

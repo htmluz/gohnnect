@@ -1,0 +1,26 @@
+ErrorResponse:
+  type: object
+  description: Standard error envelope returned by all non-2xx responses.
+  required:
+    - error
+    - code
+  properties:
+    error:
+      type: string
+      description: Human-readable error message.
+      example: "workflow not found"
+    code:
+      type: string
+      description: Machine-readable error code.
+      enum:
+        - BAD_REQUEST
+        - NOT_FOUND
+        - CONFLICT
+        - INTERNAL_ERROR
+        - IMPORT_FAILED
+        - CONNECTION_FAILED
+        - WORKFLOW_INACTIVE
+        - CHAIN_PARSE_ERROR
+        - EXECUTION_ERROR
+        - VALIDATION_ERROR
+      example: "NOT_FOUND"

@@ -1,0 +1,80 @@
+DriverClassname:
+  type: string
+  description: Database driver identifier for an external data source configuration.
+  enum:
+    - Postgres
+    - PostgresSSL
+    - MySql
+    - SQLServer
+    - Oracle
+  example: Postgres
+
+DatabaseConfig:
+  type: object
+  description: >
+    A named external database connection configuration used by CrudDatabase workflow actions.
+    The `tenant` field is the DataSource name — it is NOT the same as `clientPrefix`.
+    The `urlConnection` field is always returned as an empty string in API responses
+    (it is encrypted at rest and never echoed back).
+  required:
+    - tenant
+    - clientPrefix
+    - classname
+    - urlConnection
+    - credentialName
+    - active
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    tenant:
+      type: string
+      description: >
+        DataSource name. This is the identifier used by workflow actions to look up
+        this connection. Unique per clientPrefix.
+      example: "erp-production"
+    clientPrefix:
+      type: string
+      example: "ACME"
+    classname:
+      $ref: "#/DriverClassname"
+    urlConnection:
+      type: string
+      description: >
+        JDBC-style connection URL. Always empty string ("") in API responses.
+        Provide the plaintext URL only when creating or updating a config.
+      example: ""
+    credentialName:
+      type: string
+      description: Name of a Credential record used for database authentication.
+      example: "erp-db-user"
+    active:
+      $ref: "common.yaml#/ActiveStatus"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"
+
+DriverClassnamesResponse:
+  type: object
+  description: Response from GET /cruddatabase/classnames — lists all supported driver classnames.
+  required:
+    - classnames
+  properties:
+    classnames:
+      type: array
+      items:
+        $ref: "#/DriverClassname"
+      example:
+        - Postgres
+        - PostgresSSL
+        - MySql
+        - SQLServer
+        - Oracle

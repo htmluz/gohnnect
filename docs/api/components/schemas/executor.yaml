@@ -1,0 +1,170 @@
+ExecutorStatus:
+  type: string
+  description: Health state of a registered executor pod.
+  enum:
+    - HEALTHY
+    - DEGRADED
+    - UNHEALTHY
+  example: HEALTHY
+
+ExecutorPool:
+  type: object
+  description: >
+    A named logical pool of Java executor pods.
+    Workflows are routed to a pool via their `routingkey` / `poolName`.
+  required:
+    - poolName
+    - poolDnsName
+    - description
+    - createdAt
+  properties:
+    poolName:
+      type: string
+      example: "community"
+    poolDnsName:
+      type: string
+      description: DNS hostname used by the Go server to contact pods in this pool.
+      example: "executor-community.default.svc.cluster.local"
+    description:
+      type: string
+      example: "Default shared executor pool"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+
+ExecutorRegistry:
+  type: object
+  description: >
+    A single registered Java executor pod and its latest reported metrics.
+  required:
+    - id
+    - address
+    - poolName
+    - status
+    - lastSeen
+    - registeredAt
+    - cpuPercent
+    - memoryUsedBytes
+    - memoryLimitBytes
+    - jvmHeapUsed
+    - jvmHeapMax
+    - threadCount
+    - metricsUpdatedAt
+  properties:
+    id:
+      type: string
+      description: Unique registry identifier (UUID or similar).
+      example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    address:
+      type: string
+      description: gRPC address (host:port) of the executor pod.
+      example: "10.0.0.42:9090"
+    poolName:
+      type: string
+      example: "community"
+    status:
+      $ref: "#/ExecutorStatus"
+    lastSeen:
+      type: string
+      format: date-time
+      nullable: true
+      description: Timestamp of the last heartbeat or metrics push from this executor.
+      example: "2026-02-28T14:00:00Z"
+    registeredAt:
+      type: string
+      format: date-time
+      example: "2026-02-28T08:00:00Z"
+    cpuPercent:
+      type: number
+      format: double
+      description: CPU utilization percentage reported by the executor (0.0–100.0).
+      example: 12.5
+    memoryUsedBytes:
+      type: integer
+      format: int64
+      example: 536870912
+    memoryLimitBytes:
+      type: integer
+      format: int64
+      example: 2147483648
+    jvmHeapUsed:
+      type: integer
+      format: int64
+      example: 268435456
+    jvmHeapMax:
+      type: integer
+      format: int64
+      example: 1073741824
+    threadCount:
+      type: integer
+      example: 48
+    metricsUpdatedAt:
+      type: string
+      format: date-time
+      nullable: true
+      description: Timestamp of the last metrics update for this executor.
+      example: "2026-02-28T14:00:00Z"
+
+ExecutorTenantPool:
+  type: object
+  description: Assignment of a tenant (clientPrefix) to a specific executor pool.
+  required:
+    - clientPrefix
+    - poolName
+  properties:
+    clientPrefix:
+      type: string
+      example: "ACME"
+    poolName:
+      type: string
+      example: "enterprise"
+
+MetricsPushRequest:
+  type: object
+  description: >
+    Payload sent by a Java executor pod on each metrics heartbeat push
+    (POST /common/executor/metrics).
+  required:
+    - Address
+    - PoolName
+    - Status
+    - CPUPercent
+    - MemoryUsedBytes
+    - MemoryLimitBytes
+    - JVMHeapUsed
+    - JVMHeapMax
+    - ThreadCount
+  properties:
+    Address:
+      type: string
+      description: gRPC address of the pod sending the metrics.
+      example: "10.0.0.42:9090"
+    PoolName:
+      type: string
+      example: "community"
+    Status:
+      $ref: "#/ExecutorStatus"
+    CPUPercent:
+      type: number
+      format: double
+      example: 12.5
+    MemoryUsedBytes:
+      type: integer
+      format: int64
+      example: 536870912
+    MemoryLimitBytes:
+      type: integer
+      format: int64
+      example: 2147483648
+    JVMHeapUsed:
+      type: integer
+      format: int64
+      example: 268435456
+    JVMHeapMax:
+      type: integer
+      format: int64
+      example: 1073741824
+    ThreadCount:
+      type: integer
+      example: 48

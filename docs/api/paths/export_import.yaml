@@ -1,0 +1,243 @@
+ExportResponse:
+  type: object
+  description: Response from all export endpoints.
+  required:
+    - data
+  properties:
+    data:
+      type: string
+      description: >
+        Base64-encoded, encrypted blob containing the exported resource(s).
+        Pass this value directly to the corresponding import endpoint's `data` field.
+      example: "U2FsdGVkX1..."
+
+ImportRequest:
+  type: object
+  description: Request body for all import endpoints.
+  required:
+    - data
+  properties:
+    data:
+      type: string
+      description: >
+        Base64-encoded, encrypted blob previously obtained from an export endpoint.
+      example: "U2FsdGVkX1..."
+
+ImportResponse:
+  type: object
+  description: Response from all import-all endpoints.
+  required:
+    - imported
+  properties:
+    imported:
+      type: integer
+      description: Number of records successfully imported.
+      example: 5
+
+# ---- Workflow export/import -------------------------------------------------
+
+/{clientPrefix}/workflows/export-item/{workflowName}:
+  post:
+    operationId: exportWorkflowItem
+    summary: Export a single workflow as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "200":
+        description: The workflow exported as an encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/export-all:
+  post:
+    operationId: exportAllWorkflows
+    summary: Export all workflows for a tenant as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: All workflows exported as a single encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/import-all:
+  post:
+    operationId: importAllWorkflows
+    summary: Import workflows from an encrypted blob
+    description: >
+      Imports all workflows from the provided encrypted blob.
+      The blob must have been produced by exportWorkflowItem or exportAllWorkflows.
+      Returns the count of imported records.
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/ImportRequest"
+    responses:
+      "200":
+        description: Import completed.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ImportResponse"
+      "400":
+        description: Missing or invalid `data` field, or decryption/parse failure.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+# ---- Credential export/import -----------------------------------------------
+
+/{clientPrefix}/credentials/export-item/{credentialName}:
+  post:
+    operationId: exportCredentialItem
+    summary: Export a single credential as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/credentialNameExport"
+    responses:
+      "200":
+        description: The credential exported as an encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/credentials/export-all:
+  post:
+    operationId: exportAllCredentials
+    summary: Export all credentials for a tenant as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: All credentials exported as a single encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/credentials/import-all:
+  post:
+    operationId: importAllCredentials
+    summary: Import credentials from an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/ImportRequest"
+    responses:
+      "200":
+        description: Import completed.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ImportResponse"
+      "400":
+        description: Missing or invalid `data` field, or decryption/parse failure.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+# ---- Parameter export/import ------------------------------------------------
+
+/{clientPrefix}/parameters/export-item/{parameterName}:
+  post:
+    operationId: exportParameterItem
+    summary: Export a single parameter as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/parameterNameExport"
+    responses:
+      "200":
+        description: The parameter exported as an encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/parameters/export-all:
+  post:
+    operationId: exportAllParameters
+    summary: Export all parameters for a tenant as an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: All parameters exported as a single encrypted blob.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ExportResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/parameters/import-all:
+  post:
+    operationId: importAllParameters
+    summary: Import parameters from an encrypted blob
+    tags: [Export / Import]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/ImportRequest"
+    responses:
+      "200":
+        description: Import completed.
+        content:
+          application/json:
+            schema:
+              $ref: "#/ImportResponse"
+      "400":
+        description: Missing or invalid `data` field, or decryption/parse failure.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

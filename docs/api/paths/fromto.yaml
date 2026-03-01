@@ -1,0 +1,132 @@
+/{clientPrefix}/fromto/{collection}:
+  get:
+    operationId: listFromTo
+    summary: List all FromTo entries for a collection
+    description: >
+      Returns all mapping entries within the specified collection for the tenant.
+      The `from` field in each record is the decoded plain string value.
+    tags: [FromTo]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/collection"
+    responses:
+      "200":
+        description: Array of FromTo entries.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/fromto.yaml#/FromTo"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/fromto/{collection}/{from}:
+  get:
+    operationId: getFromTo
+    summary: Get a specific FromTo entry
+    description: >
+      The `{from}` path segment must be Base64-encoded (standard encoding).
+      The plain value "OPEN" would be encoded as "T1BFTg==".
+    tags: [FromTo]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/collection"
+      - $ref: "../components/parameters/path_params.yaml#/fromBase64"
+    responses:
+      "200":
+        description: The FromTo entry. `from` field is the decoded plain value.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/fromto.yaml#/FromTo"
+      "400":
+        description: Invalid Base64 encoding in the `from` path segment.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: updateFromTo
+    summary: Update a specific FromTo entry
+    description: >
+      The `{from}` path segment must be Base64-encoded. `clientPrefix`, `collection`,
+      and `from` are always taken from the path (body values for these fields are ignored).
+    tags: [FromTo]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/collection"
+      - $ref: "../components/parameters/path_params.yaml#/fromBase64"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/fromto.yaml#/FromTo"
+    responses:
+      "200":
+        description: The updated FromTo entry.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/fromto.yaml#/FromTo"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteFromTo
+    summary: Delete a specific FromTo entry
+    description: The `{from}` path segment must be Base64-encoded.
+    tags: [FromTo]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/collection"
+      - $ref: "../components/parameters/path_params.yaml#/fromBase64"
+    responses:
+      "204":
+        description: Entry deleted successfully. No body.
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/fromto:
+  post:
+    operationId: createFromTo
+    summary: Create a new FromTo entry
+    description: >
+      The `collection` and `from` values are taken from the request body.
+      `collection` is always converted to UPPERCASE on store.
+    tags: [FromTo]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/fromto.yaml#/FromTo"
+    responses:
+      "200":
+        description: The created FromTo entry.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/fromto.yaml#/FromTo"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "409":
+        $ref: "../components/responses/errors.yaml#/Conflict"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

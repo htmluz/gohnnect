@@ -1,0 +1,73 @@
+AIProvider:
+  type: string
+  description: The AI provider for this catalog entry.
+  enum:
+    - OpenAI
+    - Anthropic
+    - Azure
+    - Google
+    - AWS
+    - Groq
+    - Mistral
+    - HuggingFaceOllama
+    - Sambanova
+    - Watsonx
+    - DeepSeek
+  example: OpenAI
+
+AIConfig:
+  type: object
+  description: >
+    An AI model configuration entry in the catalog.
+    Used by AI-powered workflow actions to identify which model and provider to call.
+  required:
+    - id
+    - clientPrefix
+    - provider
+    - name
+    - hashkey
+    - active
+    - json
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    id:
+      type: integer
+      format: int64
+      description: Auto-increment primary key. Must be provided as an integer in path params.
+      example: 1
+    clientPrefix:
+      type: string
+      example: "ACME"
+    provider:
+      $ref: "#/AIProvider"
+    name:
+      type: string
+      description: Human-readable name for this AI configuration.
+      example: "GPT-4o Production"
+    hashkey:
+      type: string
+      description: API key or token for the provider. Treated as sensitive.
+      example: "sk-..."
+    active:
+      type: boolean
+      description: Whether this AI config is available for use in workflows.
+      example: true
+    json:
+      type: string
+      description: >
+        Provider-specific configuration as a JSON string.
+        The shape depends on the provider (e.g. Azure requires endpoint/deployment fields).
+      example: "{\"model\": \"gpt-4o\", \"temperature\": 0.7}"
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"

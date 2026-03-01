@@ -1,0 +1,49 @@
+BadRequest:
+  description: The request body or parameters are invalid.
+  content:
+    application/json:
+      schema:
+        $ref: "../schemas/errors.yaml#/ErrorResponse"
+      example:
+        error: "invalid request body: unexpected EOF"
+        code: "BAD_REQUEST"
+
+NotFound:
+  description: The requested resource does not exist.
+  content:
+    application/json:
+      schema:
+        $ref: "../schemas/errors.yaml#/ErrorResponse"
+      example:
+        error: "not found"
+        code: "NOT_FOUND"
+
+Conflict:
+  description: A resource with the same identifier already exists.
+  content:
+    application/json:
+      schema:
+        $ref: "../schemas/errors.yaml#/ErrorResponse"
+      example:
+        error: "workflow already exists"
+        code: "CONFLICT"
+
+InternalError:
+  description: An unexpected server-side error occurred.
+  content:
+    application/json:
+      schema:
+        $ref: "../schemas/errors.yaml#/ErrorResponse"
+      example:
+        error: "internal error"
+        code: "INTERNAL_ERROR"
+
+WorkflowInactive:
+  description: The workflow exists but is currently inactive and cannot be executed.
+  content:
+    application/json:
+      schema:
+        $ref: "../schemas/errors.yaml#/ErrorResponse"
+      example:
+        error: "workflow is inactive"
+        code: "WORKFLOW_INACTIVE"

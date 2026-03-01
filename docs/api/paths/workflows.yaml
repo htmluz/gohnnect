@@ -1,0 +1,298 @@
+/{clientPrefix}/workflows:
+  get:
+    operationId: listWorkflows
+    summary: List all workflows for a tenant
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: Array of live/main workflow records.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/workflow.yaml#/Workflow"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  post:
+    operationId: createWorkflow
+    summary: Create a new workflow (staging)
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+    responses:
+      "200":
+        description: The created workflow staging record.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "409":
+        $ref: "../components/responses/errors.yaml#/Conflict"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/{workflowName}:
+  get:
+    operationId: getWorkflow
+    summary: Get the staging version of a specific workflow
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "200":
+        description: The workflow staging record.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: saveWorkflow
+    summary: Save (overwrite) the staging version of a workflow
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+    responses:
+      "200":
+        description: The updated workflow staging record.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteWorkflow
+    summary: Delete a workflow (staging and main)
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "204":
+        description: Workflow deleted successfully. No body.
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/apply/{workflowName}:
+  post:
+    operationId: applyWorkflow
+    summary: Apply staging to main — makes the staging version live
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "200":
+        description: Staging successfully applied to main.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [applied]
+                  example: "applied"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/compile:
+  post:
+    operationId: compileWorkflow
+    summary: Validate a workflow's action chain without saving
+    description: >
+      Parses and validates the provided starteraction JSON. Returns a list of CompileMessage
+      objects. Returns HTTP 400 if any message has severity CRITICAL; HTTP 200 otherwise.
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [starteraction]
+            properties:
+              starteraction:
+                type: object
+                additionalProperties: true
+                description: The root action node to validate.
+    responses:
+      "200":
+        description: >
+          Compile succeeded (no CRITICAL messages). May still contain INFO/ALERT/ERROR messages.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/common.yaml#/CompileMessage"
+      "400":
+        description: >
+          Compile failed — at least one CRITICAL message was found.
+          The response body is the list of CompileMessage (not an ErrorResponse).
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/common.yaml#/CompileMessage"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/historic/{workflowName}:
+  get:
+    operationId: listWorkflowHistory
+    summary: List version history summaries for a workflow
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "200":
+        description: List of version summaries, newest first.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/common.yaml#/VersionSummary"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/historic/read/{id}:
+  get:
+    operationId: readWorkflowVersion
+    summary: Read a specific workflow version snapshot
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/versionId"
+    responses:
+      "200":
+        description: The workflow definition at that version.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/workflow.yaml#/WorkflowDefinition"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/historic/rollback/{workflowName}/{id}:
+  post:
+    operationId: rollbackWorkflow
+    summary: Rollback staging to a specific historic version
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+      - $ref: "../components/parameters/path_params.yaml#/versionId"
+    responses:
+      "200":
+        description: Staging successfully rolled back.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: ["rolled back"]
+                  example: "rolled back"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/diff/{workflowName}:
+  post:
+    operationId: diffWorkflow
+    summary: Compare provided body against current staging (MD5 hash diff)
+    description: >
+      Computes MD5 hashes of the provided body and the current staging record.
+      Returns both hashes and a `changed` flag ("true"/"false" as strings).
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/workflow.yaml#/WorkflowStaging"
+    responses:
+      "200":
+        description: Hash comparison result.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/common.yaml#/DiffResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/workflows/mainDiff/{workflowName}:
+  post:
+    operationId: mainDiffWorkflow
+    summary: Compare current staging against current main (MD5 hash diff)
+    description: >
+      Computes MD5 hashes of the current staging and the current main record.
+      Returns both hashes and a `changed` flag.
+    tags: [Workflows]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/workflowName"
+    responses:
+      "200":
+        description: Hash comparison result.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/common.yaml#/MainDiffResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

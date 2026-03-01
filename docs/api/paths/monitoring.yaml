@@ -1,0 +1,48 @@
+/{clientPrefix}/monitoring:
+  get:
+    operationId: listMonitoringProcesses
+    summary: List monitoring process records for a tenant
+    description: >
+      Returns execution monitoring records for the tenant, ordered by start time descending.
+      Line details are NOT included in list responses — use GET /{clientPrefix}/monitoring/{id}
+      to retrieve a single record with its log lines.
+    tags: [Monitoring]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/limitQuery"
+      - $ref: "../components/parameters/path_params.yaml#/offsetQuery"
+    responses:
+      "200":
+        description: Array of monitoring process records (without lines).
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/monitoring.yaml#/MonitoringProcess"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/monitoring/{id}:
+  get:
+    operationId: getMonitoringProcess
+    summary: Get a single monitoring process record with its log lines
+    description: >
+      Returns the full process record including the `lines` array.
+      The `id` path parameter is the full monitoring process ID string
+      (e.g. "REST_2026-02-28_14-30-00.123456789").
+    tags: [Monitoring]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/monitoringId"
+    responses:
+      "200":
+        description: The monitoring process record with embedded log lines.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/monitoring.yaml#/MonitoringProcess"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"

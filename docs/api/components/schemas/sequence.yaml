@@ -1,0 +1,66 @@
+Sequence:
+  type: object
+  description: >
+    A named auto-incrementing counter scoped to a tenant.
+    The current value is read with GET; incremented atomically with POST /next;
+    reset to an explicit value with PUT.
+  required:
+    - identifier
+    - clientPrefix
+    - value
+    - createdAt
+    - lastModified
+    - lastModifiedBy
+  properties:
+    identifier:
+      type: string
+      example: "invoice-counter"
+    clientPrefix:
+      type: string
+      example: "ACME"
+    value:
+      type: integer
+      format: int64
+      description: The current sequence value.
+      example: 42
+    createdAt:
+      type: string
+      format: date-time
+      example: "2026-01-01T00:00:00Z"
+    lastModified:
+      type: string
+      format: date-time
+      example: "2026-02-28T12:00:00Z"
+    lastModifiedBy:
+      type: string
+      example: "alice"
+
+SequenceNextResponse:
+  type: object
+  description: Response from POST /{clientPrefix}/sequences/{identifier}/next.
+  required:
+    - value
+  properties:
+    value:
+      type: integer
+      format: int64
+      description: The new (post-increment) sequence value.
+      example: 43
+
+SequenceResetResponse:
+  type: object
+  description: Response from PUT /{clientPrefix}/sequences/{identifier}.
+  required:
+    - status
+    - value
+  properties:
+    status:
+      type: string
+      enum:
+        - reset
+      example: "reset"
+    value:
+      type: integer
+      format: int64
+      description: The value the sequence was reset to.
+      example: 100

@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gohnnect Platform UI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232636;
+    --border: #2e3148;
+    --accent: #6c7aff;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --code-bg: #12141e;
+    --radius: 8px;
+    --sidebar: 220px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────────────── */
+  #sidebar {
+    width: var(--sidebar);
+    min-width: var(--sidebar);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  #sidebar h1 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 16px 14px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-group { border-bottom: 1px solid var(--border); }
+
+  .nav-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 14px 4px;
+  }
+
+  .nav-item {
+    display: block;
+    padding: 6px 14px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 13px;
+    border-left: 2px solid transparent;
+    transition: background .1s, border-color .1s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-item:hover { background: var(--surface2); }
+  .nav-item.active { border-left-color: var(--accent); background: var(--surface2); color: var(--accent); }
+
+  /* ── Main ────────────────────────────────────────────────────── */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Topbar ──────────────────────────────────────────────────── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  #topbar label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  #topbar input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 9px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    width: 160px;
+  }
+
+  #topbar input:focus { outline: none; border-color: var(--accent); }
+
+  #health-badge {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #health-badge.ok { border-color: var(--green); color: var(--green); }
+  #health-badge.err { border-color: var(--red); color: var(--red); }
+
+  /* ── Content area ────────────────────────────────────────────── */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── Cards ───────────────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent2);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── Forms ───────────────────────────────────────────────────── */
+  .form-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 10px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-group label { font-size: 11px; color: var(--muted); }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  textarea,
+  select {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="password"]:focus,
+  textarea:focus,
+  select:focus { outline: none; border-color: var(--accent); }
+
+  textarea { resize: vertical; min-height: 80px; width: 100%; font-family: "JetBrains Mono", "Fira Mono", monospace; font-size: 12px; }
+
+  select option { background: var(--surface2); }
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
+  button {
+    padding: 6px 14px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+
+  button:hover { opacity: .85; }
+  button:active { opacity: .7; }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-danger  { background: var(--red);    color: #fff; }
+  .btn-success { background: var(--green);  color: #0f1117; }
+  .btn-warn    { background: var(--yellow); color: #0f1117; }
+  .btn-ghost   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  /* ── Method badges ───────────────────────────────────────────── */
+  .method {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: .04em;
+    font-family: monospace;
+  }
+
+  .GET    { background: #1a3a5e; color: #60a5fa; }
+  .POST   { background: #1a3d2b; color: #34d399; }
+  .PUT    { background: #3a2a0a; color: #fbbf24; }
+  .DELETE { background: #3d1a1a; color: #f87171; }
+
+  /* ── Response box ────────────────────────────────────────────── */
+  .response-box {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-top: 12px;
+    font-family: "JetBrains Mono", "Fira Mono", monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 400px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+
+  .response-box .status-ok  { color: var(--green); }
+  .response-box .status-err { color: var(--red); }
+
+  .response-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  /* ── Tables ──────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-all; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 20px; margin: 1px; }
+  .tag-s { background: #1a3d2b; color: var(--green); }
+  .tag-n { background: #3d1a1a; color: var(--red); }
+  .tag-blue { background: #1a3a5e; color: #60a5fa; }
+
+  /* ── Divider ─────────────────────────────────────────────────── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* ── Scrollbar ───────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════
+     SIDEBAR
+═════════════════════════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <h1>Gohnnect</h1>
+
+  <div class="nav-group">
+    <div class="nav-group-title">System</div>
+    <div class="nav-item" data-section="system">Health &amp; Metrics</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Workflows</div>
+    <div class="nav-item" data-section="workflows">Workflows</div>
+    <div class="nav-item" data-section="workflows-ops">Compile / Apply / Diff</div>
+    <div class="nav-item" data-section="workflows-history">History &amp; Rollback</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Resources</div>
+    <div class="nav-item" data-section="credentials">Credentials</div>
+    <div class="nav-item" data-section="parameters">Parameters</div>
+    <div class="nav-item" data-section="fromto">From/To</div>
+    <div class="nav-item" data-section="sequences">Sequences</div>
+    <div class="nav-item" data-section="ai-catalog">AI Catalog</div>
+    <div class="nav-item" data-section="cruddatabase">CrudDatabase</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Export / Import</div>
+    <div class="nav-item" data-section="export-import">Export &amp; Import</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Execution</div>
+    <div class="nav-item" data-section="execution">Execute Workflow</div>
+    <div class="nav-item" data-section="monitoring">Monitoring</div>
+    <div class="nav-item" data-section="kill">Kill Execution</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Executor</div>
+    <div class="nav-item" data-section="executor">Executor Management</div>
+    <div class="nav-item" data-section="native-actions">Native Actions</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Clients</div>
+    <div class="nav-item" data-section="clients">Clients</div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════════
+     MAIN
+═════════════════════════════════════════════════════════════════ -->
+<div id="main">
+  <div id="topbar">
+    <label>Base URL</label>
+    <input id="cfg-base" type="text" value="http://localhost:8080">
+    <label>API Key</label>
+    <input id="cfg-apikey" type="password" placeholder="X-API-Key">
+    <label>Tenant (clientPrefix)</label>
+    <input id="cfg-tenant" type="text" placeholder="e.g. acme">
+    <div id="health-badge" onclick="checkHealth()">● Health</div>
+  </div>
+
+  <div id="content">
+
+    <!-- ══ System ══════════════════════════════════════════════ -->
+    <div class="section" id="section-system">
+      <div class="section-title">System</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /health</div>
+        <button class="btn-success" onclick="req('GET','/health',null,'resp-health',true)">Check Health</button>
+        <div id="resp-health"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /metrics</div>
+        <button class="btn-ghost" onclick="req('GET','/metrics',null,'resp-metrics',true)">Fetch Prometheus Metrics</button>
+        <div id="resp-metrics"></div>
+      </div>
+    </div>
+
+    <!-- ══ Workflows list/crud ═════════════════════════════════ -->
+    <div class="section" id="section-workflows">
+      <div class="section-title">Workflows</div>
+
+      <!-- List -->
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/workflows</div>
+        <button class="btn-primary" onclick="req('GET',`/${t()}/workflows`,null,'resp-wf-list')">List All</button>
+        <div id="resp-wf-list"></div>
+      </div>
+
+      <!-- Get one -->
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/workflows/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-get-name"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/workflows/${v('wf-get-name')}`,null,'resp-wf-get')">Get</button>
+        </div>
+        <div id="resp-wf-get"></div>
+      </div>
+
+      <!-- Create -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows</div>
+        <div class="form-row">
+          <div class="form-group"><label>workflowname</label><input type="text" id="wf-c-name"></div>
+          <div class="form-group"><label>integrationtype</label>
+            <select id="wf-c-type">
+              <option>REST</option><option>SOAP</option><option>SCRIPT</option><option>DB</option><option>AI</option>
+            </select>
+          </div>
+          <div class="form-group"><label>active</label>
+            <select id="wf-c-active"><option value="S">S (active)</option><option value="N">N (inactive)</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:1"><label>workflowdescription</label><input type="text" id="wf-c-desc" style="width:100%"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>timeout (ms)</label><input type="number" id="wf-c-timeout" value="30000" style="width:100px"></div>
+          <div class="form-group"><label>multithread</label><select id="wf-c-multithread"><option value="S">S</option><option value="N">N</option></select></div>
+          <div class="form-group"><label>maxfailuresbeforedeactivation</label><input type="number" id="wf-c-maxfail" value="5" style="width:60px"></div>
+          <div class="form-group"><label>routingkey</label><input type="text" id="wf-c-rkey"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:1"><label>starteraction (JSON)</label><textarea id="wf-c-starter" style="min-height:60px">{}</textarea></div>
+        </div>
+        <button class="btn-success" onclick="createWorkflow()">Create</button>
+        <div id="resp-wf-create"></div>
+      </div>
+
+      <!-- Update -->
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/workflows/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name (path)</label><input type="text" id="wf-u-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON)</label><textarea id="wf-u-body" style="min-height:120px">{"active":"S","workflowdescription":""}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/workflows/${v('wf-u-name')}`,JSON.parse(v('wf-u-body')),'resp-wf-update')">Update</button>
+        <div id="resp-wf-update"></div>
+      </div>
+
+      <!-- Delete -->
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/workflows/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-d-name"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/workflows/${v('wf-d-name')}`,null,'resp-wf-delete')">Delete</button>
+        </div>
+        <div id="resp-wf-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ Workflow ops ════════════════════════════════════════ -->
+    <div class="section" id="section-workflows-ops">
+      <div class="section-title">Compile / Apply / Diff</div>
+
+      <!-- Compile -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows/compile</div>
+        <div class="form-group" style="margin-bottom:10px"><label>Workflow definition (JSON)</label><textarea id="wf-compile-body" style="min-height:120px">{"workflowname":"","integrationtype":"REST","starteraction":{}}</textarea></div>
+        <button class="btn-primary" onclick="req('POST',`/${t()}/workflows/compile`,JSON.parse(v('wf-compile-body')),'resp-wf-compile')">Compile</button>
+        <div id="resp-wf-compile"></div>
+      </div>
+
+      <!-- Apply -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows/apply/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-apply-name"></div>
+          <button class="btn-success" onclick="req('POST',`/${t()}/workflows/apply/${v('wf-apply-name')}`,null,'resp-wf-apply')">Apply</button>
+        </div>
+        <div id="resp-wf-apply"></div>
+      </div>
+
+      <!-- Diff -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows/diff/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-diff-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px"><label>Body (JSON — WorkflowDefinition)</label><textarea id="wf-diff-body" style="min-height:80px">{}</textarea></div>
+        <button class="btn-ghost" onclick="req('POST',`/${t()}/workflows/diff/${v('wf-diff-name')}`,JSON.parse(v('wf-diff-body')),'resp-wf-diff')">Diff vs Staging</button>
+        <div id="resp-wf-diff"></div>
+      </div>
+
+      <!-- Main Diff -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows/mainDiff/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-maindiff-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px"><label>Body (JSON — WorkflowDefinition)</label><textarea id="wf-maindiff-body" style="min-height:80px">{}</textarea></div>
+        <button class="btn-ghost" onclick="req('POST',`/${t()}/workflows/mainDiff/${v('wf-maindiff-name')}`,JSON.parse(v('wf-maindiff-body')),'resp-wf-maindiff')">Diff vs Main</button>
+        <div id="resp-wf-maindiff"></div>
+      </div>
+    </div>
+
+    <!-- ══ Workflows history ═══════════════════════════════════ -->
+    <div class="section" id="section-workflows-history">
+      <div class="section-title">History &amp; Rollback</div>
+
+      <!-- List historic -->
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/workflows/historic/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-hist-name"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/workflows/historic/${v('wf-hist-name')}`,null,'resp-wf-hist')">List History</button>
+        </div>
+        <div id="resp-wf-hist"></div>
+      </div>
+
+      <!-- Read historic version -->
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/workflows/historic/read/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Version ID</label><input type="number" id="wf-hist-read-id"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/workflows/historic/read/${v('wf-hist-read-id')}`,null,'resp-wf-hist-read')">Read Version</button>
+        </div>
+        <div id="resp-wf-hist-read"></div>
+      </div>
+
+      <!-- Rollback -->
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/workflows/historic/rollback/{workflowName}/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="wf-rollback-name"></div>
+          <div class="form-group"><label>Version ID</label><input type="number" id="wf-rollback-id"></div>
+          <button class="btn-warn" onclick="req('POST',`/${t()}/workflows/historic/rollback/${v('wf-rollback-name')}/${v('wf-rollback-id')}`,null,'resp-wf-rollback')">Rollback</button>
+        </div>
+        <div id="resp-wf-rollback"></div>
+      </div>
+    </div>
+
+    <!-- ══ Credentials ═════════════════════════════════════════ -->
+    <div class="section" id="section-credentials">
+      <div class="section-title">Credentials</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/credentials</div>
+        <button class="btn-primary" onclick="req('GET',`/${t()}/credentials`,null,'resp-cred-list')">List All</button>
+        <div id="resp-cred-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/credentials/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name</label><input type="text" id="cred-get-name"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/credentials/${v('cred-get-name')}`,null,'resp-cred-get')">Get</button>
+        </div>
+        <div id="resp-cred-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/credentials</div>
+        <div class="form-row">
+          <div class="form-group"><label>credentialName</label><input type="text" id="cred-c-name"></div>
+          <div class="form-group"><label>type</label>
+            <select id="cred-c-type"><option>BASIC</option><option>BEARER</option><option>OAUTH2</option><option>API_KEY</option></select>
+          </div>
+          <div class="form-group"><label>username</label><input type="text" id="cred-c-user"></div>
+          <div class="form-group"><label>password</label><input type="password" id="cred-c-pass"></div>
+        </div>
+        <button class="btn-success" onclick="createCredential()">Create</button>
+        <div id="resp-cred-create"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/credentials/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name (path)</label><input type="text" id="cred-u-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON)</label><textarea id="cred-u-body">{"type":"BASIC","username":"","password":""}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/credentials/${v('cred-u-name')}`,JSON.parse(v('cred-u-body')),'resp-cred-update')">Update</button>
+        <div id="resp-cred-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/credentials/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name</label><input type="text" id="cred-d-name"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/credentials/${v('cred-d-name')}`,null,'resp-cred-delete')">Delete</button>
+        </div>
+        <div id="resp-cred-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ Parameters ══════════════════════════════════════════ -->
+    <div class="section" id="section-parameters">
+      <div class="section-title">Parameters</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/parameters</div>
+        <button class="btn-primary" onclick="req('GET',`/${t()}/parameters`,null,'resp-param-list')">List All</button>
+        <div id="resp-param-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/parameters/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name</label><input type="text" id="param-get-name"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/parameters/${v('param-get-name')}`,null,'resp-param-get')">Get</button>
+        </div>
+        <div id="resp-param-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/parameters</div>
+        <div class="form-row">
+          <div class="form-group"><label>parameterName</label><input type="text" id="param-c-name"></div>
+          <div class="form-group"><label>parameterValue</label><input type="text" id="param-c-val"></div>
+          <div class="form-group"><label>parameterDescription</label><input type="text" id="param-c-desc"></div>
+        </div>
+        <button class="btn-success" onclick="createParameter()">Create</button>
+        <div id="resp-param-create"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/parameters/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name (path)</label><input type="text" id="param-u-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON)</label><textarea id="param-u-body">{"parameterValue":"","parameterDescription":""}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/parameters/${v('param-u-name')}`,JSON.parse(v('param-u-body')),'resp-param-update')">Update</button>
+        <div id="resp-param-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/parameters/{name}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Name</label><input type="text" id="param-d-name"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/parameters/${v('param-d-name')}`,null,'resp-param-delete')">Delete</button>
+        </div>
+        <div id="resp-param-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ FromTo ══════════════════════════════════════════════ -->
+    <div class="section" id="section-fromto">
+      <div class="section-title">From/To Mappings</div>
+      <p style="color:var(--muted);font-size:12px;margin-bottom:14px">
+        Note: <code>collection</code> is stored uppercase. The <code>{from}</code> path segment is Base64-encoded automatically.
+      </p>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/fromto/{collection}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Collection</label><input type="text" id="ft-list-col"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/fromto/${v('ft-list-col')}`,null,'resp-ft-list')">List</button>
+        </div>
+        <div id="resp-ft-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/fromto/{collection}/{from}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Collection</label><input type="text" id="ft-get-col"></div>
+          <div class="form-group"><label>From (plain text)</label><input type="text" id="ft-get-from"></div>
+          <button class="btn-primary" onclick="ftGet()">Get</button>
+        </div>
+        <div id="resp-ft-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/fromto</div>
+        <div class="form-row">
+          <div class="form-group"><label>collection</label><input type="text" id="ft-c-col"></div>
+          <div class="form-group"><label>from</label><input type="text" id="ft-c-from"></div>
+          <div class="form-group"><label>to</label><input type="text" id="ft-c-to"></div>
+        </div>
+        <button class="btn-success" onclick="createFromTo()">Create</button>
+        <div id="resp-ft-create"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/fromto/{collection}/{from}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Collection</label><input type="text" id="ft-u-col"></div>
+          <div class="form-group"><label>From (plain text)</label><input type="text" id="ft-u-from"></div>
+          <div class="form-group"><label>to (new value)</label><input type="text" id="ft-u-to"></div>
+        </div>
+        <button class="btn-warn" onclick="updateFromTo()">Update</button>
+        <div id="resp-ft-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/fromto/{collection}/{from}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Collection</label><input type="text" id="ft-d-col"></div>
+          <div class="form-group"><label>From (plain text)</label><input type="text" id="ft-d-from"></div>
+          <button class="btn-danger" onclick="deleteFromTo()">Delete</button>
+        </div>
+        <div id="resp-ft-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ Sequences ═══════════════════════════════════════════ -->
+    <div class="section" id="section-sequences">
+      <div class="section-title">Sequences</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/sequences/{identifier}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Identifier</label><input type="text" id="seq-get-id"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/sequences/${v('seq-get-id')}`,null,'resp-seq-get')">Get</button>
+        </div>
+        <div id="resp-seq-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/sequences/{identifier}/next</div>
+        <div class="form-row">
+          <div class="form-group"><label>Identifier</label><input type="text" id="seq-next-id"></div>
+          <button class="btn-success" onclick="req('POST',`/${t()}/sequences/${v('seq-next-id')}/next`,null,'resp-seq-next')">Get Next</button>
+        </div>
+        <div id="resp-seq-next"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/sequences/{identifier}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Identifier</label><input type="text" id="seq-u-id"></div>
+          <div class="form-group"><label>value (int64)</label><input type="number" id="seq-u-val" value="0"></div>
+        </div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/sequences/${v('seq-u-id')}`,{identifier:v('seq-u-id'),clientPrefix:t(),value:parseInt(v('seq-u-val'))},'resp-seq-update')">Reset / Set</button>
+        <div id="resp-seq-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/sequences/{identifier}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Identifier</label><input type="text" id="seq-d-id"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/sequences/${v('seq-d-id')}`,null,'resp-seq-delete')">Delete</button>
+        </div>
+        <div id="resp-seq-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ AI Catalog ══════════════════════════════════════════ -->
+    <div class="section" id="section-ai-catalog">
+      <div class="section-title">AI Catalog</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/ai-catalog</div>
+        <button class="btn-primary" onclick="req('GET',`/${t()}/ai-catalog`,null,'resp-ai-list')">List All</button>
+        <div id="resp-ai-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/ai-catalog/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>ID (int)</label><input type="number" id="ai-get-id"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/ai-catalog/${v('ai-get-id')}`,null,'resp-ai-get')">Get</button>
+        </div>
+        <div id="resp-ai-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/ai-catalog</div>
+        <div class="form-row">
+          <div class="form-group"><label>name</label><input type="text" id="ai-c-name"></div>
+          <div class="form-group"><label>provider</label>
+            <select id="ai-c-provider"><option>openai</option><option>anthropic</option><option>gemini</option><option>azure</option></select>
+          </div>
+          <div class="form-group"><label>model</label><input type="text" id="ai-c-model" placeholder="gpt-4o"></div>
+          <div class="form-group"><label>active</label><select id="ai-c-active"><option value="true">true</option><option value="false">false</option></select></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>prompt (system prompt)</label><textarea id="ai-c-prompt"></textarea></div>
+        <button class="btn-success" onclick="createAI()">Create</button>
+        <div id="resp-ai-create"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/ai-catalog/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>ID (path)</label><input type="number" id="ai-u-id"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON)</label><textarea id="ai-u-body">{"name":"","provider":"openai","model":"","prompt":"","active":true}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/ai-catalog/${v('ai-u-id')}`,JSON.parse(v('ai-u-body')),'resp-ai-update')">Update</button>
+        <div id="resp-ai-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/ai-catalog/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>ID</label><input type="number" id="ai-d-id"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/ai-catalog/${v('ai-d-id')}`,null,'resp-ai-delete')">Delete</button>
+        </div>
+        <div id="resp-ai-delete"></div>
+      </div>
+    </div>
+
+    <!-- ══ CrudDatabase ════════════════════════════════════════ -->
+    <div class="section" id="section-cruddatabase">
+      <div class="section-title">CrudDatabase</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /cruddatabase/classnames</div>
+        <button class="btn-ghost" onclick="req('GET',`/cruddatabase/classnames`,null,'resp-db-classnames',true)">Get Driver Classnames</button>
+        <div id="resp-db-classnames"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/cruddatabase</div>
+        <button class="btn-primary" onclick="req('GET',`/${t()}/cruddatabase`,null,'resp-db-list')">List All</button>
+        <div id="resp-db-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/cruddatabase/{tenant}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Tenant</label><input type="text" id="db-get-tenant"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/cruddatabase/${v('db-get-tenant')}`,null,'resp-db-get')">Get</button>
+        </div>
+        <div id="resp-db-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/cruddatabase</div>
+        <div class="form-row">
+          <div class="form-group"><label>tenant</label><input type="text" id="db-c-tenant"></div>
+          <div class="form-group"><label>classname</label><input type="text" id="db-c-class" placeholder="org.postgresql.Driver"></div>
+          <div class="form-group"><label>credentialName</label><input type="text" id="db-c-cred"></div>
+          <div class="form-group"><label>active</label><select id="db-c-active"><option value="S">S</option><option value="N">N</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:1"><label>urlConnection</label><input type="text" id="db-c-url" style="width:100%" placeholder="jdbc:postgresql://host/db"></div>
+        </div>
+        <button class="btn-success" onclick="createDatabase()">Create</button>
+        <div id="resp-db-create"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /{clientPrefix}/cruddatabase/{tenant}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Tenant (path)</label><input type="text" id="db-u-tenant"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON)</label><textarea id="db-u-body">{"classname":"","urlConnection":"","credentialName":"","active":"S"}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/${t()}/cruddatabase/${v('db-u-tenant')}`,JSON.parse(v('db-u-body')),'resp-db-update')">Update</button>
+        <div id="resp-db-update"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method DELETE">DELETE</span> /{clientPrefix}/cruddatabase/{tenant}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Tenant</label><input type="text" id="db-d-tenant"></div>
+          <button class="btn-danger" onclick="req('DELETE',`/${t()}/cruddatabase/${v('db-d-tenant')}`,null,'resp-db-delete')">Delete</button>
+        </div>
+        <div id="resp-db-delete"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/cruddatabase/test-connection</div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON — DatabaseConfig)</label><textarea id="db-test-body">{"tenant":"","classname":"","urlConnection":"","credentialName":"","active":"S"}</textarea></div>
+        <button class="btn-ghost" onclick="req('POST',`/${t()}/cruddatabase/test-connection`,JSON.parse(v('db-test-body')),'resp-db-test')">Test Connection</button>
+        <div id="resp-db-test"></div>
+      </div>
+    </div>
+
+    <!-- ══ Export / Import ═════════════════════════════════════ -->
+    <div class="section" id="section-export-import">
+      <div class="section-title">Export &amp; Import</div>
+      <p style="color:var(--muted);font-size:12px;margin-bottom:14px">
+        Export returns <code>{"data":"&lt;base64-encrypted-blob&gt;"}</code>. Import accepts that same JSON; response is <code>{"imported":N}</code>.
+      </p>
+
+      <!-- Workflows -->
+      <div class="card">
+        <div class="card-title">Workflows</div>
+        <div class="form-row">
+          <div class="form-group"><label>Export single — workflowName</label><input type="text" id="exp-wf-name"></div>
+          <button class="btn-ghost" onclick="req('POST',`/${t()}/workflows/export-item/${v('exp-wf-name')}`,null,'resp-exp-wf-item')">Export Item</button>
+        </div>
+        <div id="resp-exp-wf-item"></div>
+        <hr class="divider">
+        <div class="form-row">
+          <button class="btn-ghost" onclick="req('POST',`/${t()}/workflows/export-all`,null,'resp-exp-wf-all')">Export All</button>
+        </div>
+        <div id="resp-exp-wf-all"></div>
+        <hr class="divider">
+        <div class="form-group" style="margin-bottom:8px"><label>Import — paste <code>{"data":"..."}</code></label><textarea id="imp-wf-body">{"data":""}</textarea></div>
+        <button class="btn-success" onclick="req('POST',`/${t()}/workflows/import-all`,JSON.parse(v('imp-wf-body')),'resp-imp-wf')">Import</button>
+        <div id="resp-imp-wf"></div>
+      </div>
+
+      <!-- Credentials -->
+      <div class="card">
+        <div class="card-title">Credentials</div>
+        <div class="form-row">
+          <div class="form-group"><label>Export single — credentialName</label><input type="text" id="exp-cred-name"></div>
+          <button class="btn-ghost" onclick="req('POST',`/${t()}/credentials/export-item/${v('exp-cred-name')}`,null,'resp-exp-cred-item')">Export Item</button>
+        </div>
+        <div id="resp-exp-cred-item"></div>
+        <hr class="divider">
+        <button class="btn-ghost" onclick="req('POST',`/${t()}/credentials/export-all`,null,'resp-exp-cred-all')">Export All</button>
+        <div id="resp-exp-cred-all"></div>
+        <hr class="divider">
+        <div class="form-group" style="margin-bottom:8px"><label>Import</label><textarea id="imp-cred-body">{"data":""}</textarea></div>
+        <button class="btn-success" onclick="req('POST',`/${t()}/credentials/import-all`,JSON.parse(v('imp-cred-body')),'resp-imp-cred')">Import</button>
+        <div id="resp-imp-cred"></div>
+      </div>
+
+      <!-- Parameters -->
+      <div class="card">
+        <div class="card-title">Parameters</div>
+        <div class="form-row">
+          <div class="form-group"><label>Export single — parameterName</label><input type="text" id="exp-param-name"></div>
+          <button class="btn-ghost" onclick="req('POST',`/${t()}/parameters/export-item/${v('exp-param-name')}`,null,'resp-exp-param-item')">Export Item</button>
+        </div>
+        <div id="resp-exp-param-item"></div>
+        <hr class="divider">
+        <button class="btn-ghost" onclick="req('POST',`/${t()}/parameters/export-all`,null,'resp-exp-param-all')">Export All</button>
+        <div id="resp-exp-param-all"></div>
+        <hr class="divider">
+        <div class="form-group" style="margin-bottom:8px"><label>Import</label><textarea id="imp-param-body">{"data":""}</textarea></div>
+        <button class="btn-success" onclick="req('POST',`/${t()}/parameters/import-all`,JSON.parse(v('imp-param-body')),'resp-imp-param')">Import</button>
+        <div id="resp-imp-param"></div>
+      </div>
+    </div>
+
+    <!-- ══ Execution ═══════════════════════════════════════════ -->
+    <div class="section" id="section-execution">
+      <div class="section-title">Execute Workflow</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /{clientPrefix}/{workflowName}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Workflow Name</label><input type="text" id="exec-wf-name"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Request Body (JSON or leave empty)</label><textarea id="exec-body" style="min-height:100px"></textarea></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Content-Type</label>
+            <select id="exec-ct">
+              <option value="application/json">application/json</option>
+              <option value="text/plain">text/plain</option>
+              <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-success" onclick="executeWorkflow()">Execute</button>
+        <div id="resp-exec"></div>
+      </div>
+    </div>
+
+    <!-- ══ Monitoring ══════════════════════════════════════════ -->
+    <div class="section" id="section-monitoring">
+      <div class="section-title">Monitoring</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/monitoring</div>
+        <div class="form-row">
+          <div class="form-group"><label>limit</label><input type="number" id="mon-limit" value="50" style="width:70px"></div>
+          <div class="form-group"><label>offset</label><input type="number" id="mon-offset" value="0" style="width:70px"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/monitoring?limit=${v('mon-limit')}&offset=${v('mon-offset')}`,null,'resp-mon-list')">List</button>
+        </div>
+        <div id="resp-mon-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /{clientPrefix}/monitoring/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Monitoring ID</label><input type="text" id="mon-get-id"></div>
+          <button class="btn-primary" onclick="req('GET',`/${t()}/monitoring/${v('mon-get-id')}`,null,'resp-mon-get')">Get Details</button>
+        </div>
+        <div id="resp-mon-get"></div>
+      </div>
+    </div>
+
+    <!-- ══ Kill ════════════════════════════════════════════════ -->
+    <div class="section" id="section-kill">
+      <div class="section-title">Kill Execution</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /common/kill/{clientPrefix}/{id}</div>
+        <div class="form-row">
+          <div class="form-group"><label>Execution ID</label><input type="text" id="kill-id"></div>
+          <button class="btn-danger" onclick="req('PUT',`/common/kill/${t()}/${v('kill-id')}`,null,'resp-kill')">Send Kill Signal</button>
+        </div>
+        <div id="resp-kill"></div>
+      </div>
+    </div>
+
+    <!-- ══ Executor ════════════════════════════════════════════ -->
+    <div class="section" id="section-executor">
+      <div class="section-title">Executor Management</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/executor/pools</div>
+        <button class="btn-ghost" onclick="req('GET','/common/executor/pools',null,'resp-ex-pools',true)">List Pools</button>
+        <div id="resp-ex-pools"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/executor/registry</div>
+        <button class="btn-ghost" onclick="req('GET','/common/executor/registry',null,'resp-ex-registry',true)">List Registry</button>
+        <div id="resp-ex-registry"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /common/executor/register</div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON — ExecutorRegistry)</label><textarea id="ex-register-body">{"address":"","poolName":"","status":"ONLINE"}</textarea></div>
+        <button class="btn-success" onclick="req('POST','/common/executor/register',JSON.parse(v('ex-register-body')),'resp-ex-register',true)">Register</button>
+        <div id="resp-ex-register"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method POST">POST</span> /common/executor/metrics</div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON — MetricsPushRequest)</label><textarea id="ex-metrics-body">{"Address":"","PoolName":"","Status":"ONLINE","CPUPercent":0,"MemoryUsedBytes":0,"MemoryLimitBytes":0,"JVMHeapUsed":0,"JVMHeapMax":0,"ThreadCount":0}</textarea></div>
+        <button class="btn-warn" onclick="req('POST','/common/executor/metrics',JSON.parse(v('ex-metrics-body')),'resp-ex-metrics',true)">Push Metrics</button>
+        <div id="resp-ex-metrics"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/executor/pool/{clientPrefix}</div>
+        <div class="form-row">
+          <div class="form-group"><label>clientPrefix</label><input type="text" id="ex-pool-get-tenant"></div>
+          <button class="btn-ghost" onclick="req('GET',`/common/executor/pool/${v('ex-pool-get-tenant')}`,null,'resp-ex-pool-get',true)">Get Pool</button>
+        </div>
+        <div id="resp-ex-pool-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method PUT">PUT</span> /common/executor/pool/{clientPrefix}</div>
+        <div class="form-row">
+          <div class="form-group"><label>clientPrefix</label><input type="text" id="ex-pool-u-tenant"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px"><label>Body (JSON — ExecutorTenantPool)</label><textarea id="ex-pool-u-body">{"poolName":""}</textarea></div>
+        <button class="btn-warn" onclick="req('PUT',`/common/executor/pool/${v('ex-pool-u-tenant')}`,JSON.parse(v('ex-pool-u-body')),'resp-ex-pool-update',true)">Assign Pool</button>
+        <div id="resp-ex-pool-update"></div>
+      </div>
+
+    </div>
+
+    <!-- ══ Native Actions ═════════════════════════════════════ -->
+    <div class="section" id="section-native-actions">
+      <div class="section-title">Native Actions</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/executor/native-actions</div>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:12px">
+          Lists all natively-implemented Go action types registered in this platform instance.
+          These are executed in-process without a Java executor pod.
+        </p>
+        <button class="btn-primary" onclick="req('GET','/common/executor/native-actions',null,'resp-native-actions',true)">List Native Actions</button>
+        <div id="resp-native-actions"></div>
+      </div>
+    </div>
+
+    <!-- ══ Clients ════════════════════════════════════════════ -->
+    <div class="section" id="section-clients">
+      <div class="section-title">Clients</div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/clients/{urlPrefix}</div>
+        <div class="form-row">
+          <div class="form-group"><label>urlPrefix (clientPrefix)</label><input type="text" id="client-get-prefix"></div>
+          <button class="btn-primary" onclick="req('GET',`/common/clients/${v('client-get-prefix')}`,null,'resp-client-get',true)">Get Client</button>
+        </div>
+        <div id="resp-client-get"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="method GET">GET</span> /common/clients/{urlPrefix}/scheduling-eligible</div>
+        <div class="form-row">
+          <div class="form-group"><label>urlPrefix (clientPrefix)</label><input type="text" id="client-sched-prefix"></div>
+          <button class="btn-primary" onclick="req('GET',`/common/clients/${v('client-sched-prefix')}/scheduling-eligible`,null,'resp-client-sched',true)">Check Scheduling Eligible</button>
+        </div>
+        <div id="resp-client-sched"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// Helpers
+// ══════════════════════════════════════════════════════════════
+
+function cfg(id) { return document.getElementById(id).value.trim(); }
+function t()     { return cfg('cfg-tenant'); }
+function v(id)   { return document.getElementById(id).value.trim(); }
+
+function b64(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+// ── Navigation ────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    const sec = document.getElementById('section-' + el.dataset.section);
+    if (sec) sec.classList.add('active');
+  });
+});
+
+// Activate first nav item on load
+document.querySelector('.nav-item').click();
+
+// ── API request ───────────────────────────────────────────────
+async function req(method, path, body, respId, noAuth) {
+  const base    = cfg('cfg-base').replace(/\/$/, '');
+  const apiKey  = cfg('cfg-apikey');
+  const url     = base + path;
+  const el      = document.getElementById(respId);
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (!noAuth && apiKey) headers['X-API-Key'] = apiKey;
+
+  const opts = { method, headers };
+  if (body !== null && body !== undefined) opts.body = JSON.stringify(body);
+
+  el.innerHTML = '<div class="response-meta">Sending…</div>';
+
+  try {
+    const res   = await fetch(url, opts);
+    const ct    = res.headers.get('content-type') || '';
+    let text;
+    if (ct.includes('application/json')) {
+      const j = await res.json();
+      text    = JSON.stringify(j, null, 2);
+    } else {
+      text = await res.text();
+    }
+
+    const ok    = res.ok;
+    const cls   = ok ? 'status-ok' : 'status-err';
+    el.innerHTML = `<div class="response-meta"><span class="${cls}">${res.status} ${res.statusText}</span> — ${method} ${url}</div><div class="response-box">${escHtml(text)}</div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="response-box"><span class="status-err">Error: ${escHtml(e.message)}</span></div>`;
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Health badge ──────────────────────────────────────────────
+async function checkHealth() {
+  const badge = document.getElementById('health-badge');
+  badge.textContent = '● checking…';
+  badge.className   = '';
+  try {
+    const res = await fetch(cfg('cfg-base').replace(/\/$/, '') + '/health');
+    if (res.ok) { badge.textContent = '● Healthy'; badge.className = 'ok'; }
+    else         { badge.textContent = '● Unhealthy'; badge.className = 'err'; }
+  } catch(e)   { badge.textContent = '● Unreachable'; badge.className = 'err'; }
+}
+
+// Run health check on load
+checkHealth();
+
+// ══════════════════════════════════════════════════════════════
+// Resource-specific helpers
+// ══════════════════════════════════════════════════════════════
+
+// ── Workflows ─────────────────────────────────────────────────
+function createWorkflow() {
+  let starter;
+  try { starter = JSON.parse(v('wf-c-starter') || '{}'); }
+  catch(e) { starter = {}; }
+
+  const body = {
+    workflowname:                   v('wf-c-name'),
+    clientprefix:                    t(),
+    integrationtype:                 document.getElementById('wf-c-type').value,
+    active:                          document.getElementById('wf-c-active').value,
+    workflowdescription:             v('wf-c-desc'),
+    timeout:                         parseInt(v('wf-c-timeout')) || 30000,
+    multithread:                     document.getElementById('wf-c-multithread').value,
+    maxfailuresbeforedeactivation:   parseInt(v('wf-c-maxfail')) || 5,
+    routingkey:                      v('wf-c-rkey') || undefined,
+    starteraction:                   starter,
+  };
+  req('POST', `/${t()}/workflows`, body, 'resp-wf-create');
+}
+
+// ── Credentials ───────────────────────────────────────────────
+function createCredential() {
+  const body = {
+    credentialName: v('cred-c-name'),
+    clientPrefix:   t(),
+    type:           document.getElementById('cred-c-type').value,
+    username:       v('cred-c-user'),
+    password:       v('cred-c-pass'),
+  };
+  req('POST', `/${t()}/credentials`, body, 'resp-cred-create');
+}
+
+// ── Parameters ────────────────────────────────────────────────
+function createParameter() {
+  const body = {
+    parameterName:        v('param-c-name'),
+    parameterValue:       v('param-c-val'),
+    parameterDescription: v('param-c-desc'),
+    clientPrefix:         t(),
+  };
+  req('POST', `/${t()}/parameters`, body, 'resp-param-create');
+}
+
+// ── FromTo ────────────────────────────────────────────────────
+function ftGet() {
+  const col  = v('ft-get-col');
+  const from = b64(v('ft-get-from'));
+  req('GET', `/${t()}/fromto/${col}/${from}`, null, 'resp-ft-get');
+}
+
+function createFromTo() {
+  const body = {
+    collection:  v('ft-c-col'),
+    from:        v('ft-c-from'),
+    to:          v('ft-c-to'),
+    clientPrefix: t(),
+  };
+  req('POST', `/${t()}/fromto`, body, 'resp-ft-create');
+}
+
+function updateFromTo() {
+  const col  = v('ft-u-col');
+  const from = b64(v('ft-u-from'));
+  const body = { to: v('ft-u-to') };
+  req('PUT', `/${t()}/fromto/${col}/${from}`, body, 'resp-ft-update');
+}
+
+function deleteFromTo() {
+  const col  = v('ft-d-col');
+  const from = b64(v('ft-d-from'));
+  req('DELETE', `/${t()}/fromto/${col}/${from}`, null, 'resp-ft-delete');
+}
+
+// ── AI Catalog ────────────────────────────────────────────────
+function createAI() {
+  const body = {
+    name:         v('ai-c-name'),
+    provider:     document.getElementById('ai-c-provider').value,
+    model:        v('ai-c-model'),
+    prompt:       v('ai-c-prompt'),
+    clientPrefix: t(),
+    active:       document.getElementById('ai-c-active').value === 'true',
+  };
+  req('POST', `/${t()}/ai-catalog`, body, 'resp-ai-create');
+}
+
+// ── CrudDatabase ──────────────────────────────────────────────
+function createDatabase() {
+  const body = {
+    tenant:        v('db-c-tenant'),
+    clientPrefix:  t(),
+    classname:     v('db-c-class'),
+    urlConnection: v('db-c-url'),
+    credentialName: v('db-c-cred'),
+    active:        document.getElementById('db-c-active').value,
+  };
+  req('POST', `/${t()}/cruddatabase`, body, 'resp-db-create');
+}
+
+// ── Execution ─────────────────────────────────────────────────
+async function executeWorkflow() {
+  const base     = cfg('cfg-base').replace(/\/$/, '');
+  const apiKey   = cfg('cfg-apikey');
+  const wfName   = v('exec-wf-name');
+  const bodyText = v('exec-body');
+  const ct       = document.getElementById('exec-ct').value;
+  const url      = `${base}/${t()}/${wfName}`;
+  const el       = document.getElementById('resp-exec');
+
+  const headers = { 'Content-Type': ct };
+  if (apiKey) headers['X-API-Key'] = apiKey;
+
+  const opts = { method: 'POST', headers };
+  if (bodyText) {
+    if (ct === 'application/json') {
+      try { JSON.parse(bodyText); } catch(e) { el.innerHTML = `<div class="response-box"><span class="status-err">Invalid JSON: ${escHtml(e.message)}</span></div>`; return; }
+    }
+    opts.body = bodyText;
+  }
+
+  el.innerHTML = '<div class="response-meta">Executing…</div>';
+  try {
+    const res    = await fetch(url, opts);
+    const rct    = res.headers.get('content-type') || '';
+    let text;
+    if (res.status === 204) { text = '(No content — 204)'; }
+    else if (rct.includes('application/json')) { const j = await res.json(); text = JSON.stringify(j, null, 2); }
+    else { text = await res.text(); }
+
+    const cls = res.ok ? 'status-ok' : 'status-err';
+    el.innerHTML = `<div class="response-meta"><span class="${cls}">${res.status} ${res.statusText}</span></div><div class="response-box">${escHtml(text)}</div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="response-box"><span class="status-err">Error: ${escHtml(e.message)}</span></div>`;
+  }
+}
+</script>
+</body>
+</html>

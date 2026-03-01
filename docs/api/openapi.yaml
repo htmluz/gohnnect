@@ -1,0 +1,323 @@
+openapi: "3.1.0"
+
+info:
+  title: Gohnnect Integration Platform API
+  version: "1.0.0"
+  description: |
+    Management and execution API for the Gohnnect Integration Platform.
+
+    ## Authentication
+    All endpoints (except `/health`, `/metrics`, and `/common/executor/*`) require an
+    API key passed via the `X-API-Key` header (configured by `PLATFORM_API_KEY` env var).
+
+    ## Tenant scoping
+    Most resource endpoints are scoped by `{clientPrefix}` — a tenant identifier that must
+    match a registered client in the platform. The path segment resolves the correct
+    database schema for the request.
+
+    ## Sensitive fields
+    Certain fields are encrypted at rest and **always returned as empty string `""`** in
+    API responses:
+    - `Credential.password`
+    - `Parameter.parameterValue`
+    - `DatabaseConfig.urlConnection`
+
+    Provide plaintext values only when creating or updating these resources.
+
+    ## FromTo path encoding
+    The `{from}` path segment in FromTo routes is Base64-encoded (standard encoding).
+    The decoded plain value is returned in JSON responses.
+
+    ## ActiveStatus
+    Uses `"S"` (active) and `"N"` (inactive) — **not** boolean `true`/`false`.
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Workflows
+    description: Workflow lifecycle management — create, edit, compile, apply, version history.
+  - name: Credentials
+    description: Named authentication credentials used by workflow actions.
+  - name: Parameters
+    description: Named encrypted configuration parameters used by workflow actions.
+  - name: FromTo
+    description: Key-value mapping collections for code translation / enrichment.
+  - name: Sequences
+    description: Named auto-incrementing counters scoped to a tenant.
+  - name: Monitoring
+    description: Read-only access to workflow execution records and log lines.
+  - name: Execution
+    description: REST workflow execution trigger.
+  - name: Executor
+    description: Java executor pod management (register, metrics, pool assignment).
+  - name: AI Catalog
+    description: AI model configuration catalog entries.
+  - name: CrudDatabase
+    description: External database connection configurations for CrudDatabase actions.
+  - name: Export / Import
+    description: Bulk export and import of workflows, credentials, and parameters as encrypted blobs.
+  - name: System
+    description: Health check, Prometheus metrics, and execution kill signal.
+
+paths:
+  # System
+  /health:
+    $ref: "paths/system.yaml#/~1health"
+  /metrics:
+    $ref: "paths/system.yaml#/~1metrics"
+  /common/kill/{clientPrefix}/{id}:
+    $ref: "paths/system.yaml#/~1common~1kill~1{clientPrefix}~1{id}"
+
+  # Workflows
+  /{clientPrefix}/workflows:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows"
+  /{clientPrefix}/workflows/{workflowName}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1{workflowName}"
+  /{clientPrefix}/workflows/apply/{workflowName}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1apply~1{workflowName}"
+  /{clientPrefix}/workflows/compile:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1compile"
+  /{clientPrefix}/workflows/historic/{workflowName}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1historic~1{workflowName}"
+  /{clientPrefix}/workflows/historic/read/{id}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1historic~1read~1{id}"
+  /{clientPrefix}/workflows/historic/rollback/{workflowName}/{id}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1historic~1rollback~1{workflowName}~1{id}"
+  /{clientPrefix}/workflows/diff/{workflowName}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1diff~1{workflowName}"
+  /{clientPrefix}/workflows/mainDiff/{workflowName}:
+    $ref: "paths/workflows.yaml#/~1{clientPrefix}~1workflows~1mainDiff~1{workflowName}"
+
+  # Workflow export/import
+  /{clientPrefix}/workflows/export-item/{workflowName}:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1workflows~1export-item~1{workflowName}"
+  /{clientPrefix}/workflows/export-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1workflows~1export-all"
+  /{clientPrefix}/workflows/import-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1workflows~1import-all"
+
+  # Credentials
+  /{clientPrefix}/credentials:
+    $ref: "paths/credentials.yaml#/~1{clientPrefix}~1credentials"
+  /{clientPrefix}/credentials/{name}:
+    $ref: "paths/credentials.yaml#/~1{clientPrefix}~1credentials~1{name}"
+
+  # Credential export/import
+  /{clientPrefix}/credentials/export-item/{credentialName}:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1credentials~1export-item~1{credentialName}"
+  /{clientPrefix}/credentials/export-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1credentials~1export-all"
+  /{clientPrefix}/credentials/import-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1credentials~1import-all"
+
+  # Parameters
+  /{clientPrefix}/parameters:
+    $ref: "paths/parameters.yaml#/~1{clientPrefix}~1parameters"
+  /{clientPrefix}/parameters/{name}:
+    $ref: "paths/parameters.yaml#/~1{clientPrefix}~1parameters~1{name}"
+
+  # Parameter export/import
+  /{clientPrefix}/parameters/export-item/{parameterName}:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1parameters~1export-item~1{parameterName}"
+  /{clientPrefix}/parameters/export-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1parameters~1export-all"
+  /{clientPrefix}/parameters/import-all:
+    $ref: "paths/export_import.yaml#/~1{clientPrefix}~1parameters~1import-all"
+
+  # FromTo
+  /{clientPrefix}/fromto/{collection}:
+    $ref: "paths/fromto.yaml#/~1{clientPrefix}~1fromto~1{collection}"
+  /{clientPrefix}/fromto/{collection}/{from}:
+    $ref: "paths/fromto.yaml#/~1{clientPrefix}~1fromto~1{collection}~1{from}"
+  /{clientPrefix}/fromto:
+    $ref: "paths/fromto.yaml#/~1{clientPrefix}~1fromto"
+
+  # AI Catalog
+  /{clientPrefix}/ai-catalog:
+    $ref: "paths/ai_catalog.yaml#/~1{clientPrefix}~1ai-catalog"
+  /{clientPrefix}/ai-catalog/{id}:
+    $ref: "paths/ai_catalog.yaml#/~1{clientPrefix}~1ai-catalog~1{id}"
+
+  # CrudDatabase
+  /cruddatabase/classnames:
+    $ref: "paths/cruddatabase.yaml#/~1cruddatabase~1classnames"
+  /{clientPrefix}/cruddatabase:
+    $ref: "paths/cruddatabase.yaml#/~1{clientPrefix}~1cruddatabase"
+  /{clientPrefix}/cruddatabase/test-connection:
+    $ref: "paths/cruddatabase.yaml#/~1{clientPrefix}~1cruddatabase~1test-connection"
+  /{clientPrefix}/cruddatabase/{tenant}:
+    $ref: "paths/cruddatabase.yaml#/~1{clientPrefix}~1cruddatabase~1{tenant}"
+
+  # Sequences
+  /{clientPrefix}/sequences/{identifier}:
+    $ref: "paths/sequences.yaml#/~1{clientPrefix}~1sequences~1{identifier}"
+  /{clientPrefix}/sequences/{identifier}/next:
+    $ref: "paths/sequences.yaml#/~1{clientPrefix}~1sequences~1{identifier}~1next"
+
+  # Monitoring
+  /{clientPrefix}/monitoring:
+    $ref: "paths/monitoring.yaml#/~1{clientPrefix}~1monitoring"
+  /{clientPrefix}/monitoring/{id}:
+    $ref: "paths/monitoring.yaml#/~1{clientPrefix}~1monitoring~1{id}"
+
+  # Execution
+  /{clientPrefix}/{workflowName}:
+    $ref: "paths/execution.yaml#/~1{clientPrefix}~1{workflowName}"
+
+  # Executor management
+  /common/executor/pools:
+    $ref: "paths/executor.yaml#/~1common~1executor~1pools"
+  /common/executor/registry:
+    $ref: "paths/executor.yaml#/~1common~1executor~1registry"
+  /common/executor/register:
+    $ref: "paths/executor.yaml#/~1common~1executor~1register"
+  /common/executor/metrics:
+    $ref: "paths/executor.yaml#/~1common~1executor~1metrics"
+  /common/executor/pool/{clientPrefix}:
+    $ref: "paths/executor.yaml#/~1common~1executor~1pool~1{clientPrefix}"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Platform API key configured via PLATFORM_API_KEY environment variable.
+
+  schemas:
+    # Errors
+    ErrorResponse:
+      $ref: "components/schemas/errors.yaml#/ErrorResponse"
+
+    # Common / shared enums and types
+    ActiveStatus:
+      $ref: "components/schemas/common.yaml#/ActiveStatus"
+    IntegrationType:
+      $ref: "components/schemas/common.yaml#/IntegrationType"
+    LogLevel:
+      $ref: "components/schemas/common.yaml#/LogLevel"
+    MonitoringStatus:
+      $ref: "components/schemas/common.yaml#/MonitoringStatus"
+    CompileSeverity:
+      $ref: "components/schemas/common.yaml#/CompileSeverity"
+    CompileMessage:
+      $ref: "components/schemas/common.yaml#/CompileMessage"
+    VersionSummary:
+      $ref: "components/schemas/common.yaml#/VersionSummary"
+    DiffResponse:
+      $ref: "components/schemas/common.yaml#/DiffResponse"
+    MainDiffResponse:
+      $ref: "components/schemas/common.yaml#/MainDiffResponse"
+
+    # Workflows
+    KeyValue:
+      $ref: "components/schemas/workflow.yaml#/KeyValue"
+    Workflow:
+      $ref: "components/schemas/workflow.yaml#/Workflow"
+    WorkflowStaging:
+      $ref: "components/schemas/workflow.yaml#/WorkflowStaging"
+    WorkflowHistoric:
+      $ref: "components/schemas/workflow.yaml#/WorkflowHistoric"
+    WorkflowDefinition:
+      $ref: "components/schemas/workflow.yaml#/WorkflowDefinition"
+
+    # Credentials
+    CredentialType:
+      $ref: "components/schemas/credential.yaml#/CredentialType"
+    Credential:
+      $ref: "components/schemas/credential.yaml#/Credential"
+
+    # Parameters
+    Parameter:
+      $ref: "components/schemas/parameter.yaml#/Parameter"
+
+    # FromTo
+    FromTo:
+      $ref: "components/schemas/fromto.yaml#/FromTo"
+
+    # Sequences
+    Sequence:
+      $ref: "components/schemas/sequence.yaml#/Sequence"
+    SequenceNextResponse:
+      $ref: "components/schemas/sequence.yaml#/SequenceNextResponse"
+    SequenceResetResponse:
+      $ref: "components/schemas/sequence.yaml#/SequenceResetResponse"
+
+    # Monitoring
+    MonitoringProcess:
+      $ref: "components/schemas/monitoring.yaml#/MonitoringProcess"
+    MonitoringLine:
+      $ref: "components/schemas/monitoring.yaml#/MonitoringLine"
+    MonitoringLineDetails:
+      $ref: "components/schemas/monitoring.yaml#/MonitoringLineDetails"
+
+    # Executor
+    ExecutorStatus:
+      $ref: "components/schemas/executor.yaml#/ExecutorStatus"
+    ExecutorPool:
+      $ref: "components/schemas/executor.yaml#/ExecutorPool"
+    ExecutorRegistry:
+      $ref: "components/schemas/executor.yaml#/ExecutorRegistry"
+    ExecutorTenantPool:
+      $ref: "components/schemas/executor.yaml#/ExecutorTenantPool"
+    MetricsPushRequest:
+      $ref: "components/schemas/executor.yaml#/MetricsPushRequest"
+
+    # AI Catalog
+    AIProvider:
+      $ref: "components/schemas/ai_catalog.yaml#/AIProvider"
+    AIConfig:
+      $ref: "components/schemas/ai_catalog.yaml#/AIConfig"
+
+    # CrudDatabase
+    DriverClassname:
+      $ref: "components/schemas/cruddatabase.yaml#/DriverClassname"
+    DatabaseConfig:
+      $ref: "components/schemas/cruddatabase.yaml#/DatabaseConfig"
+    DriverClassnamesResponse:
+      $ref: "components/schemas/cruddatabase.yaml#/DriverClassnamesResponse"
+
+  parameters:
+    clientPrefix:
+      $ref: "components/parameters/path_params.yaml#/clientPrefix"
+    workflowName:
+      $ref: "components/parameters/path_params.yaml#/workflowName"
+    credentialName:
+      $ref: "components/parameters/path_params.yaml#/credentialName"
+    parameterName:
+      $ref: "components/parameters/path_params.yaml#/parameterName"
+    collection:
+      $ref: "components/parameters/path_params.yaml#/collection"
+    fromBase64:
+      $ref: "components/parameters/path_params.yaml#/fromBase64"
+    identifier:
+      $ref: "components/parameters/path_params.yaml#/identifier"
+    aiCatalogId:
+      $ref: "components/parameters/path_params.yaml#/aiCatalogId"
+    monitoringId:
+      $ref: "components/parameters/path_params.yaml#/monitoringId"
+    versionId:
+      $ref: "components/parameters/path_params.yaml#/versionId"
+    tenant:
+      $ref: "components/parameters/path_params.yaml#/tenant"
+    limitQuery:
+      $ref: "components/parameters/path_params.yaml#/limitQuery"
+    offsetQuery:
+      $ref: "components/parameters/path_params.yaml#/offsetQuery"
+
+  responses:
+    BadRequest:
+      $ref: "components/responses/errors.yaml#/BadRequest"
+    NotFound:
+      $ref: "components/responses/errors.yaml#/NotFound"
+    Conflict:
+      $ref: "components/responses/errors.yaml#/Conflict"
+    InternalError:
+      $ref: "components/responses/errors.yaml#/InternalError"
+    WorkflowInactive:
+      $ref: "components/responses/errors.yaml#/WorkflowInactive"
+
+security:
+  - ApiKeyAuth: []

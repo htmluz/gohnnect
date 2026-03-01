@@ -1,0 +1,131 @@
+ActiveStatus:
+  type: string
+  description: Whether the workflow is active and can be executed.
+  enum:
+    - "S"   # active
+    - "N"   # inactive
+  example: "S"
+
+IntegrationType:
+  type: string
+  description: The trigger mechanism for the workflow.
+  enum:
+    - REST
+    - JOB
+    - SOCKET
+  example: REST
+
+LogLevel:
+  type: string
+  enum:
+    - DEBUG
+    - INFO
+    - WARN
+    - ERROR
+    - FATAL
+    - INHERIT
+  example: INFO
+
+MonitoringStatus:
+  type: string
+  enum:
+    - RUNNING
+    - SUCCESS
+    - ERROR
+    - FATAL
+    - CANCELLED
+    - TIMEOUT
+  example: SUCCESS
+
+CompileSeverity:
+  type: string
+  enum:
+    - INFO
+    - ALERT
+    - ERROR
+    - CRITICAL
+  example: INFO
+
+CompileMessage:
+  type: object
+  description: A message emitted during workflow compile validation.
+  required:
+    - severity
+    - actionName
+    - message
+  properties:
+    severity:
+      $ref: "#/CompileSeverity"
+    actionName:
+      type: string
+      description: The name of the action node that triggered the message.
+      example: "body-ticket"
+    message:
+      type: string
+      description: Detailed explanation of the compile finding.
+      example: "action is disabled and will be skipped"
+
+VersionSummary:
+  type: object
+  description: A summary of one entry in the workflow version history.
+  required:
+    - id
+    - modifiedBy
+    - description
+    - modifiedAt
+  properties:
+    id:
+      type: string
+      description: Opaque version identifier (stringified DB bigint).
+      example: "42"
+    modifiedBy:
+      type: string
+      example: "alice"
+    description:
+      type: string
+      example: "Applied to main"
+    modifiedAt:
+      type: string
+      format: date-time
+      example: "2026-02-28T19:00:00Z"
+
+DiffResponse:
+  type: object
+  required:
+    - bodyHash
+    - stagingHash
+    - changed
+  properties:
+    bodyHash:
+      type: string
+      description: MD5 hex of the provided body definition.
+      example: "d41d8cd98f00b204e9800998ecf8427e"
+    stagingHash:
+      type: string
+      description: MD5 hex of the current staging definition.
+      example: "098f6bcd4621d373cade4e832627b4f6"
+    changed:
+      type: string
+      description: '"true" if hashes differ, "false" if identical.'
+      enum:
+        - "true"
+        - "false"
+
+MainDiffResponse:
+  type: object
+  required:
+    - stagingHash
+    - mainHash
+    - changed
+  properties:
+    stagingHash:
+      type: string
+      example: "d41d8cd98f00b204e9800998ecf8427e"
+    mainHash:
+      type: string
+      example: "d41d8cd98f00b204e9800998ecf8427e"
+    changed:
+      type: string
+      enum:
+        - "true"
+        - "false"

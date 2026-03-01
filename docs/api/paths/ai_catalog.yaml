@@ -1,0 +1,121 @@
+/{clientPrefix}/ai-catalog:
+  get:
+    operationId: listAICatalog
+    summary: List all AI catalog entries for a tenant
+    tags: [AI Catalog]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    responses:
+      "200":
+        description: Array of AI configuration entries.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  post:
+    operationId: createAICatalogEntry
+    summary: Create a new AI catalog entry
+    tags: [AI Catalog]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+    responses:
+      "200":
+        description: The created AI catalog entry.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "409":
+        $ref: "../components/responses/errors.yaml#/Conflict"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+/{clientPrefix}/ai-catalog/{id}:
+  get:
+    operationId: getAICatalogEntry
+    summary: Get a specific AI catalog entry by ID
+    description: The `{id}` path parameter must be a valid integer (int64).
+    tags: [AI Catalog]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/aiCatalogId"
+    responses:
+      "200":
+        description: The AI catalog entry.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+      "400":
+        description: The `id` path parameter is not a valid integer.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  put:
+    operationId: updateAICatalogEntry
+    summary: Update an existing AI catalog entry
+    description: The `{id}` path parameter must be a valid integer (int64).
+    tags: [AI Catalog]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/aiCatalogId"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+    responses:
+      "200":
+        description: The updated AI catalog entry.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/ai_catalog.yaml#/AIConfig"
+      "400":
+        $ref: "../components/responses/errors.yaml#/BadRequest"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
+
+  delete:
+    operationId: deleteAICatalogEntry
+    summary: Delete an AI catalog entry
+    description: The `{id}` path parameter must be a valid integer (int64).
+    tags: [AI Catalog]
+    parameters:
+      - $ref: "../components/parameters/path_params.yaml#/clientPrefix"
+      - $ref: "../components/parameters/path_params.yaml#/aiCatalogId"
+    responses:
+      "204":
+        description: Entry deleted successfully. No body.
+      "400":
+        description: The `id` path parameter is not a valid integer.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas/errors.yaml#/ErrorResponse"
+      "404":
+        $ref: "../components/responses/errors.yaml#/NotFound"
+      "500":
+        $ref: "../components/responses/errors.yaml#/InternalError"
